@@ -1,0 +1,30 @@
+name: mastibox
+description: Masti Box - funny video memes and WhatsApp stickers. Developed by Israr.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.3.2
+  intl: ^0.20.2
+  http: ^1.2.2
+  path_provider: ^2.1.4
+  share_plus: ^10.1.4
+  video_player: ^2.9.2
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
