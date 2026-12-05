@@ -7,30 +7,67 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 import '../data/content.dart';
+import '../data/live.dart';
+import '../data/native.dart';
 import '../data/store.dart';
 import '../i18n.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
 
-/// Downloads a meme video once (cached) and returns the local file
+String _ext(Meme m) => m.isVideo ? 'mp4' : (m.type == 'gif' ? 'gif' : 'jpg');
+String memeMime(Meme m) => m.isVideo ? 'video/mp4' : (m.type == 'gif' ? 'image/gif' : 'image/jpeg');
+
+/// Downloads a meme once (cached) and returns the local file
 Future<File> memeFile(Meme m) async {
   final dir = await getTemporaryDirectory();
-  final f = File('${dir.path}/memzy_${m.id}.mp4');
+  final f = File('${dir.path}/memzy_${m.id}.${_ext(m)}');
   if (await f.exists() && await f.length() > 1000) return f;
-  final r = await http.get(Uri.parse(m.url));
+  final r = await http.get(Uri.parse(m.isVideo ? m.playUrl : m.url));
   if (r.statusCode != 200) throw Exception('Download failed (${r.statusCode})');
   await f.writeAsBytes(r.bodyBytes);
   return f;
 }
 
+const kShareText = 'Get Memzy for the funniest memes & WhatsApp stickers!';
+
 Future<void> shareMeme(BuildContext context, Meme m, {bool whatsapp = false}) async {
-  snack(context, whatsapp ? tr('Preparing for WhatsApp…') : tr('Preparing video…'));
+  snack(context, whatsapp ? 'Opening WhatsApp…' : 'Preparing…');
   try {
     final f = await memeFile(m);
-    await Share.shareXFiles([XFile(f.path, mimeType: 'video/mp4')], text: '${m.title} 😂 — Memzy');
+    Live.I.shared(m);
+    if (whatsapp && await Native.shareToWhatsApp(f.path, memeMime(m), '${m.title} 😂')) return;
+    await Share.shareXFiles([XFile(f.path, mimeType: memeMime(m))], text: '${m.title} 😂\n$kShareText');
   } catch (e) {
-    if (context.mounted) snack(context, tr('No internet. Please try again.'));
+    if (context.mounted) snack(context, 'No internet. Please try again.');
+  }
+}
+
+Future<void> reportSheet(BuildContext context, Meme m) async {
+  const reasons = ['Not funny / spam', 'Offensive or hateful', 'Copyright problem', 'Video not working', 'Other'];
+  final r = await showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: M.card,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    builder: (_) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        sheetHeader('Report this meme'),
+        for (final x in reasons)
+          ListTile(
+            leading: Icon(Icons.flag_rounded, color: M.orange),
+            title: Text(x, style: TextStyle(color: M.ink, fontWeight: FontWeight.w600)),
+            onTap: () => Navigator.pop(context, x),
+          ),
+        const SizedBox(height: 10),
+      ]),
+    ),
+  );
+  if (r == null) return;
+  try {
+    await Live.I.reportMeme(m, r);
+    if (context.mounted) snack(context, 'Thanks! Our team will check it.');
+  } catch (_) {
+    if (context.mounted) snack(context, 'Could not send. Please try again.');
   }
 }
 
@@ -55,6 +92,7 @@ class _ReelsViewState extends State<ReelsView> {
   void initState() {
     super.initState();
     _prepare(_index);
+    if (_list.isNotEmpty) Live.I.view(_list[_index]);
   }
 
   @override
@@ -67,8 +105,8 @@ class _ReelsViewState extends State<ReelsView> {
   }
 
   Future<void> _load(int i) async {
-    if (i < 0 || i >= _list.length || _ctrl.containsKey(i)) return;
-    final c = VideoPlayerController.networkUrl(Uri.parse(_list[i].url));
+    if (i < 0 || i >= _list.length || _ctrl.containsKey(i) || !_list[i].isVideo) return;
+    final c = VideoPlayerController.networkUrl(Uri.parse(_list[i].playUrl));
     _ctrl[i] = c;
     try {
       await c.initialize();
@@ -97,6 +135,7 @@ class _ReelsViewState extends State<ReelsView> {
     _ctrl[_index]?.pause();
     setState(() => _index = i);
     _prepare(i);
+    Live.I.view(_list[i]);
     final c = _ctrl[i];
     if (c != null && c.value.isInitialized) {
       c.seekTo(Duration.zero);
@@ -116,7 +155,11 @@ class _ReelsViewState extends State<ReelsView> {
     if (_list.isEmpty) {
       return Scaffold(
         backgroundColor: M.bg,
-        body: Center(child: EmptyState(pose: 'search', title: tr('No memes yet'), text: tr('Turn on more languages in Settings.'))),
+        body: Center(
+          child: Live.I.contentReady
+              ? EmptyState(pose: 'search', title: 'No memes yet', text: 'New memes are added every day. Check back soon!')
+              : const CircularProgressIndicator(color: M.lime),
+        ),
       );
     }
     final body = Stack(children: [
@@ -197,7 +240,8 @@ class _ReelPageState extends State<_ReelPage> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final m = widget.meme;
     final c = widget.controller;
-    final ready = c != null && c.value.isInitialized;
+    final isImg = !m.isVideo;
+    final ready = !isImg && c != null && c.value.isInitialized;
     final s = Store.I;
     final liked = s.liked.contains(m.id);
     final fav = s.favMemes.contains(m.id);
@@ -210,7 +254,7 @@ class _ReelPageState extends State<_ReelPage> with TickerProviderStateMixin {
       child: Stack(fit: StackFit.expand, children: [
         // cover while loading, then the video
         AnimatedOpacity(
-          opacity: ready ? 0 : 1,
+          opacity: ready || isImg ? 0 : 1,
           duration: const Duration(milliseconds: 400),
           child: MemeCover(meme: m, showTitle: false, iconScale: .55, showEmoji: false),
         ),
@@ -225,7 +269,15 @@ class _ReelPageState extends State<_ReelPage> with TickerProviderStateMixin {
               ),
             ),
           ),
-        if (!ready && c != null && c.value.hasError)
+        if (isImg)
+          Center(
+            child: InteractiveViewer(
+              child: Image.network(m.url, fit: BoxFit.contain,
+                  loadingBuilder: (_, child, p) => p == null ? child : const Center(child: CircularProgressIndicator(color: M.lime)),
+                  errorBuilder: (_, __, ___) => Image.asset('assets/images/mascot_sad.webp', width: 150)),
+            ),
+          )
+        else if (!ready && c != null && c.value.hasError)
           Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Image.asset('assets/images/mascot_sad.webp', width: 150),
@@ -313,7 +365,9 @@ class _ReelPageState extends State<_ReelPage> with TickerProviderStateMixin {
                 () => s.toggleFav(m), pop: fav),
             _whatsapp(() => shareMeme(context, m, whatsapp: true)),
             _action(Icons.share_rounded, tr('Share'), Colors.white, () => shareMeme(context, m)),
-            _action(widget.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, widget.muted ? tr('Muted') : tr('Sound'), Colors.white, widget.onMute),
+            if (!isImg)
+              _action(widget.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, widget.muted ? tr('Muted') : tr('Sound'), Colors.white, widget.onMute),
+            _action(Icons.outlined_flag_rounded, 'Report', Colors.white, () => reportSheet(context, m)),
           ]),
         ),
         // bottom info

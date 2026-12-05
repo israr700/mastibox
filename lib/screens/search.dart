@@ -18,7 +18,7 @@ class _SearchScreenState extends State<SearchScreen> {
   final _c = TextEditingController();
   String _q = '';
 
-  static const _ideas = ['exam', 'shaadi', 'boss', 'cricket', 'ammi', 'Monday', 'दोस्त', 'diet'];
+  static const _ideas = ['exam', 'monday', 'boss', 'cricket', 'friends', 'diet', 'wedding', 'school'];
 
   @override
   void dispose() {

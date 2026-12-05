@@ -34,7 +34,7 @@ class _ShellState extends State<Shell> {
         final reels = _tab == 1;
         final pages = <Widget>[
           HomeTab(onTab: go),
-          ReelsView(memes: Store.I.trending, embedded: true),
+          ReelsView(key: ValueKey('reels${Store.I.memes.length}'), memes: Store.I.trending, embedded: true),
           // ignore: prefer_const_constructors
           StickersTab(),
           // ignore: prefer_const_constructors

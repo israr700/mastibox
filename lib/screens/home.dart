@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../data/content.dart';
+import '../data/live.dart';
 import '../data/store.dart';
 import '../i18n.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import 'category.dart';
+import 'notifications.dart';
 import 'reels.dart';
 import 'search.dart';
 
@@ -39,7 +41,7 @@ class _HomeTabState extends State<HomeTab> {
   Widget build(BuildContext context) {
     final s = Store.I;
     final trending = s.trending;
-    final featured = trending.take(5).toList();
+    final featured = s.featured;
     final top10 = trending.take(10).toList();
     final fresh = s.fresh;
     final top = MediaQuery.of(context).padding.top;
@@ -49,15 +51,31 @@ class _HomeTabState extends State<HomeTab> {
         SliverToBoxAdapter(child: FadeSlide(from: const Offset(0, -.3), child: _topBar())),
         SliverToBoxAdapter(child: FadeSlide(delay: 80, child: _greeting())),
         SliverToBoxAdapter(child: FadeSlide(delay: 140, child: _searchBar())),
+        if (Live.I.noticeOn && Live.I.notice.isNotEmpty) SliverToBoxAdapter(child: _notice()),
+        if (!Live.I.contentReady)
+          const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator(color: M.lime))))
+        else if (s.memes.isEmpty)
+          SliverToBoxAdapter(
+            child: EmptyState(
+              pose: 'sleep',
+              title: Live.I.contentError.isNotEmpty ? 'Could not load memes' : 'Memes are on the way',
+              text: Live.I.contentError.isNotEmpty ? 'Check your internet connection and open the app again.' : 'New memes are added every day. Check back soon!',
+            ),
+          ),
         const SliverToBoxAdapter(child: SizedBox(height: 18)),
         SliverToBoxAdapter(child: _moodChips()),
         const SliverToBoxAdapter(child: SizedBox(height: 22)),
-        SliverToBoxAdapter(child: FadeSlide(delay: 220, child: SectionTitle(tr('Trending now'), emoji: '🔥', onMore: () => widget.onTab(1)))),
-        SliverToBoxAdapter(child: FadeSlide(delay: 260, child: _featured(featured))),
-        const SliverToBoxAdapter(child: SizedBox(height: 26)),
-        SliverToBoxAdapter(child: FadeSlide(delay: 300, child: SectionTitle(tr('Top 10 this week'), emoji: '🏆'))),
-        SliverToBoxAdapter(child: _top10(top10)),
-        const SliverToBoxAdapter(child: SizedBox(height: 26)),
+        if (featured.isNotEmpty) ...[
+          SliverToBoxAdapter(child: FadeSlide(delay: 220, child: SectionTitle(tr('Trending now'), emoji: '🔥', onMore: () => widget.onTab(1)))),
+          SliverToBoxAdapter(child: FadeSlide(delay: 260, child: _featured(featured))),
+          const SliverToBoxAdapter(child: SizedBox(height: 26)),
+        ],
+        if (s.sounds.isNotEmpty) SliverToBoxAdapter(child: FadeSlide(delay: 280, child: _soundBanner())),
+        if (top10.isNotEmpty) ...[
+          SliverToBoxAdapter(child: FadeSlide(delay: 300, child: SectionTitle(tr('Top 10 this week'), emoji: '🏆'))),
+          SliverToBoxAdapter(child: _top10(top10)),
+          const SliverToBoxAdapter(child: SizedBox(height: 26)),
+        ],
         SliverToBoxAdapter(child: FadeSlide(delay: 340, child: SectionTitle(tr('Categories'), emoji: '🗂️'))),
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -97,16 +115,78 @@ class _HomeTabState extends State<HomeTab> {
             child: const Text('zy', style: TextStyle(color: M.night, fontWeight: FontWeight.w800, fontSize: 18, letterSpacing: -.5)),
           ),
           const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: M.card, borderRadius: BorderRadius.circular(20), border: Border.all(color: M.line)),
-            child: Row(children: [
-              const Icon(Icons.local_fire_department_rounded, color: M.orange, size: 18),
-              const SizedBox(width: 4),
-              Text('${Store.I.memes.length}', style: TextStyle(color: M.ink, fontWeight: FontWeight.w800)),
-            ]),
+          Pressable(
+            onTap: () => Navigator.push(context, smooth(const NotificationsScreen())),
+            child: Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(color: M.card, shape: BoxShape.circle, border: Border.all(color: M.line)),
+              child: Stack(alignment: Alignment.center, children: [
+                Icon(Icons.notifications_rounded, color: M.ink, size: 23),
+                if (Live.I.unreadNotifs > 0)
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 17),
+                      height: 17,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: M.orange, borderRadius: BorderRadius.circular(9), border: Border.all(color: M.card, width: 2)),
+                      child: Text('${Live.I.unreadNotifs > 9 ? '9+' : Live.I.unreadNotifs}',
+                          style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+              ]),
+            ),
           ),
         ]),
+      );
+
+  Widget _notice() => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: [M.orange.withValues(alpha: .22), M.lime.withValues(alpha: .12)]),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: M.orange.withValues(alpha: .35)),
+          ),
+          child: Row(children: [
+            const Text('📣', style: TextStyle(fontSize: 22)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(Live.I.notice, style: TextStyle(color: M.ink, fontWeight: FontWeight.w600, height: 1.35))),
+          ]),
+        ),
+      );
+
+  Widget _soundBanner() => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 26),
+        child: Pressable(
+          scale: .98,
+          onTap: () => widget.onTab(2),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFF1E3A16), Color(0xFF111A0C)]),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: M.lime.withValues(alpha: .35)),
+            ),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Tag('NEW', fg: M.night, bg: M.lime),
+                  const SizedBox(height: 8),
+                  const Text('Sound stickers 🔊', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text('${Store.I.sounds.length} funny clips for WhatsApp sound stickers',
+                      style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+                ]),
+              ),
+              const Mascot('phone', size: 80),
+            ]),
+          ),
+        ),
       );
 
   Widget _greeting() {
@@ -139,7 +219,7 @@ class _HomeTabState extends State<HomeTab> {
             child: Row(children: [
               Icon(Icons.search_rounded, color: M.sub),
               const SizedBox(width: 10),
-              Expanded(child: Text(tr('Search memes, e.g. "exam", "shaadi"'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: M.muted))),
+              Expanded(child: Text(tr('Search memes, e.g. "exam", "monday"'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: M.muted))),
               Container(
                 width: 44,
                 height: 44,
@@ -175,7 +255,7 @@ class _HomeTabState extends State<HomeTab> {
                         height: 36,
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(color: c.color.withValues(alpha: .18), shape: BoxShape.circle),
-                        child: c.image != null ? Image.asset(c.image!) : Center(child: Text(c.emoji)),
+                        child: catImg(c, width: 30, height: 30),
                       ),
                       const SizedBox(width: 8),
                       Text(catName(c), style: TextStyle(color: M.ink, fontWeight: FontWeight.w700, fontSize: 13)),
@@ -353,9 +433,7 @@ class CategoryCard extends StatelessWidget {
             bottom: -6,
             child: Hero(
               tag: 'cat${cat.id}',
-              child: cat.image != null
-                  ? Image.asset(cat.image!, width: 78, height: 78)
-                  : Text(cat.emoji, style: const TextStyle(fontSize: 52)),
+              child: catImg(cat, width: 78, height: 78),
             ),
           ),
           Padding(

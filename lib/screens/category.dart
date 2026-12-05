@@ -33,7 +33,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
         if (_sort == _Sort.liked) {
           list.sort((a, b) => s.likesOf(b).compareTo(s.likesOf(a)));
         } else {
-          list.sort((a, b) => (b.isNew ? 1 : 0).compareTo(a.isNew ? 1 : 0));
+          list.sort((a, b) => b.created.compareTo(a.created));
         }
         return Scaffold(
           body: CustomScrollView(physics: const BouncingScrollPhysics(), slivers: [
@@ -61,9 +61,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                           height: 140,
                           clipBehavior: Clip.antiAlias,
                           decoration: const BoxDecoration(),
-                          child: cat.image != null
-                              ? Image.asset(cat.image!, fit: BoxFit.contain)
-                              : Center(child: Text(cat.emoji, style: const TextStyle(fontSize: 60))),
+                          child: catImg(cat, width: 140, height: 140),
                         ),
                       ),
                     ),
@@ -86,7 +84,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     _chip(tr('Newest'), _sort == _Sort.fresh, () => setState(() => _sort = _Sort.fresh), '✨'),
                     Container(width: 1, height: 24, color: M.line, margin: const EdgeInsets.symmetric(horizontal: 8)),
                     _chip(tr('All'), _lang == 'all', () => setState(() => _lang = 'all'), null),
-                    for (final l in ['ur', 'hi', 'en'])
+                    for (final l in {for (final m in s.byCat(cat.id)) m.lang})
                       if (s.memeLangs.contains(l)) _chip(langLabel(l), _lang == l, () => setState(() => _lang = l), null),
                   ]),
                 ),

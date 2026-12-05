@@ -153,7 +153,12 @@ void snack(BuildContext context, String text) {
     ..showSnackBar(SnackBar(content: Text(text)));
 }
 
-String langLabel(String l) => switch (l) { 'ur' => 'اردو', 'hi' => 'हिन्दी', _ => 'English' };
+String langLabel(String l) {
+  for (final x in kLangList) {
+    if (x.$1 == l) return x.$3;
+  }
+  return l.toUpperCase();
+}
 
 /// Slowly drifting lime / orange glow blobs (screen backgrounds)
 class GlowBackground extends StatefulWidget {
@@ -235,13 +240,24 @@ class MemeCover extends StatelessWidget {
               angle: -.12,
               child: Floaty(
                 amp: 4,
-                child: cat.image != null
-                    ? Image.asset(cat.image!, width: w * iconScale)
-                    : Text(cat.emoji, style: TextStyle(fontSize: w * .4)),
+                child: catImg(cat, width: w * iconScale, height: w * iconScale),
               ),
             ),
           ),
-          if (showEmoji) Positioned(left: 10, top: 10, child: Text(meme.emoji, style: TextStyle(fontSize: math.max(16.0, w * .12)))),
+          if (meme.thumb.isNotEmpty)
+            Positioned.fill(
+              child: Image.network(
+                meme.thumb,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox(),
+                frameBuilder: (_, child, frame, sync) => AnimatedOpacity(
+                  opacity: frame == null && !sync ? 0 : 1,
+                  duration: const Duration(milliseconds: 300),
+                  child: child,
+                ),
+              ),
+            ),
+          if (showEmoji && meme.thumb.isEmpty) Positioned(left: 10, top: 10, child: Text(meme.emoji, style: TextStyle(fontSize: math.max(16.0, w * .12)))),
           if (showTitle)
             Positioned(
               left: 0,
@@ -318,38 +334,22 @@ class MemeTile extends StatelessWidget {
       );
 }
 
-/// One sticker (3D image, or emoji with an outlined caption)
+/// One sticker image (transparent WebP from Cloudinary)
 class StickerView extends StatelessWidget {
   final Sticker sticker;
   final double size;
   const StickerView(this.sticker, {super.key, this.size = 90});
   @override
-  Widget build(BuildContext context) {
-    if (sticker.image != null) return Image.asset(sticker.image!, width: size, height: size);
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(alignment: Alignment.center, children: [
-        Text(sticker.emoji, style: TextStyle(fontSize: size * .58)),
-        if (sticker.caption.isNotEmpty)
-          Positioned(
-            bottom: 0,
-            child: Stack(children: [
-              Text(sticker.caption,
-                  style: TextStyle(
-                    fontSize: size * .15,
-                    fontWeight: FontWeight.w800,
-                    foreground: Paint()
-                      ..style = PaintingStyle.stroke
-                      ..strokeWidth = 4
-                      ..color = Colors.white,
-                  )),
-              Text(sticker.caption, style: TextStyle(fontSize: size * .15, fontWeight: FontWeight.w800, color: M.night)),
-            ]),
-          ),
-      ]),
-    );
-  }
+  Widget build(BuildContext context) => Image.network(
+        sticker.preview,
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => SizedBox(width: size, height: size, child: Center(child: Text(sticker.emoji, style: TextStyle(fontSize: size * .5)))),
+        loadingBuilder: (_, child, p) => p == null
+            ? child
+            : SizedBox(width: size, height: size, child: Center(child: Text(sticker.emoji, style: TextStyle(fontSize: size * .4, color: M.muted)))),
+      );
 }
 
 /// Square 3D category tile
@@ -371,6 +371,6 @@ class CatIcon extends StatelessWidget {
           border: Border.all(color: cat.color.withValues(alpha: .35)),
         ),
         padding: EdgeInsets.all(size * .1),
-        child: cat.image != null ? Image.asset(cat.image!) : Center(child: Text(cat.emoji, style: TextStyle(fontSize: size * .45))),
+        child: catImg(cat, width: size * .8, height: size * .8),
       );
 }

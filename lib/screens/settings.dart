@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+import '../data/live.dart';
 import '../data/store.dart';
 import '../i18n.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import 'chat.dart';
+import 'notifications.dart';
 import 'onboarding.dart';
 
 /// "Me" tab: stats, languages, dark mode, share app, about
@@ -31,8 +34,9 @@ class SettingsTab extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tr('Meme Lover'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 20)),
-                    Text(tr('Keep laughing, keep sharing!'), style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+                    Text(Live.I.name.isEmpty ? 'Meme Lover' : Live.I.name,
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 20)),
+                    Text(Live.I.phone.isEmpty ? 'Keep laughing, keep sharing!' : Live.I.phone, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
                   ]),
                 ),
               ]),
@@ -50,9 +54,9 @@ class SettingsTab extends StatelessWidget {
         FadeSlide(
           delay: 110,
           child: _card([
-            _row(Icons.translate_rounded, tr('Languages'),
-                '${langLabel(s.uiLang)} · ${tr('Memes')}: ${s.memeLangs.map(langLabel).join(', ')}', M.lime,
+            _row(Icons.translate_rounded, 'Meme languages', s.memeLangs.map(langLabel).join(', '), M.lime,
                 () => Navigator.push(context, smooth(const LangPickScreen()))),
+            _row(Icons.badge_rounded, 'Your name', Live.I.name.isEmpty ? 'Add your name' : Live.I.name, M.orange, () => _editName(context)),
             ListTile(
               onTap: () => s.setLight(!s.light),
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -64,15 +68,30 @@ class SettingsTab extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: 22),
+        FadeSlide(delay: 130, child: _section('Help & support')),
+        FadeSlide(
+          delay: 140,
+          child: _card([
+            _row(Icons.support_agent_rounded, 'Chat with us', 'Questions? Message the Memzy team', M.lime,
+                () => Navigator.push(context, smooth(const ChatScreen())),
+                badge: Live.I.unreadChat),
+            _row(Icons.bug_report_rounded, 'Report a bug', 'Something not working? Tell us', M.heart, () => reportBug(context)),
+            _row(Icons.notifications_rounded, 'Notifications', 'Updates from Memzy', M.orange,
+                () => Navigator.push(context, smooth(const NotificationsScreen())),
+                badge: Live.I.unreadNotifs),
+          ]),
+        ),
+        const SizedBox(height: 22),
         FadeSlide(delay: 150, child: _section(tr('More'))),
         FadeSlide(
           delay: 180,
           child: _card([
             _row(Icons.share_rounded, tr('Share Memzy'), tr('Send the app to your friends'), M.whatsapp,
-                () => Share.share(tr('Download Memzy for the funniest memes and stickers in Urdu, Hindi and English!'))),
+                () => Share.share('Get Memzy – the funniest memes, reels and WhatsApp stickers! 😂')),
             _row(Icons.star_rounded, tr('Rate us'), tr('Tell us how we are doing'), M.orange, () => snack(context, tr('Thank you! ❤️'))),
-            _row(Icons.info_outline_rounded, tr('About'), 'Memzy v1.3 · UI preview', M.sub,
-                () => showAboutDialog(context: context, applicationName: 'Memzy', applicationVersion: '1.3 (UI preview)', applicationLegalese: 'Developed by Israr')),
+            _row(Icons.info_outline_rounded, tr('About'), 'Memzy v2.0', M.sub,
+                () => showAboutDialog(context: context, applicationName: 'Memzy', applicationVersion: '2.0', applicationLegalese: 'Developed by Israr')),
+            _row(Icons.logout_rounded, 'Log out', Live.I.phone, M.heart, () => _logout(context)),
           ]),
         ),
         const SizedBox(height: 28),
@@ -125,12 +144,57 @@ class SettingsTab extends StatelessWidget {
         child: Icon(icon, color: c == M.lime ? M.limeText : c, size: 21),
       );
 
-  Widget _row(IconData icon, String title, String sub, Color c, VoidCallback onTap) => ListTile(
+  Widget _row(IconData icon, String title, String sub, Color c, VoidCallback onTap, {int badge = 0}) => ListTile(
         onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         leading: _icon(icon, c),
         title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: M.ink)),
         subtitle: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: M.sub, fontSize: 12)),
-        trailing: Icon(Icons.chevron_right_rounded, color: M.muted),
+        trailing: badge > 0
+            ? Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(color: M.orange, borderRadius: BorderRadius.circular(12)),
+                child: Text('$badge', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+              )
+            : Icon(Icons.chevron_right_rounded, color: M.muted),
       );
+
+  Future<void> _editName(BuildContext context) async {
+    final c = TextEditingController(text: Live.I.name);
+    final n = await showDialog<String>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: M.card,
+        title: Text('Your name', style: TextStyle(color: M.ink)),
+        content: TextField(controller: c, autofocus: true, maxLength: 30, decoration: const InputDecoration(hintText: 'Name')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel', style: TextStyle(color: M.sub))),
+          TextButton(onPressed: () => Navigator.pop(context, c.text.trim()), child: Text('Save', style: TextStyle(color: M.limeText, fontWeight: FontWeight.w800))),
+        ],
+      ),
+    );
+    if (n == null || n.length < 2) return;
+    try {
+      await Live.I.updateName(n);
+      if (context.mounted) snack(context, 'Name updated');
+    } catch (_) {
+      if (context.mounted) snack(context, 'Could not update. Check your internet.');
+    }
+  }
+
+  Future<void> _logout(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: M.card,
+        title: Text('Log out?', style: TextStyle(color: M.ink)),
+        content: Text('You can log in again with your phone number and password.', style: TextStyle(color: M.sub)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text('Cancel', style: TextStyle(color: M.sub))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Log out', style: TextStyle(color: M.heart, fontWeight: FontWeight.w800))),
+        ],
+      ),
+    );
+    if (ok == true) await Live.I.logOut();
+  }
 }

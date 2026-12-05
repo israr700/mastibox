@@ -1,130 +1,181 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../config.dart';
+import 'live.dart';
 
-/// Demo content for the UI preview. In the Firebase step this comes from the admin panel.
+/// Meme languages (content). The app itself is English.
+const kLangList = <(String, String, String, String)>[
+  ('en', 'English', 'English', '🌍'),
+  ('hi', 'हिन्दी', 'Hindi', '🇮🇳'),
+  ('ur', 'اردو', 'Urdu', '🇵🇰'),
+  ('ar', 'العربية', 'Arabic', '🇸🇦'),
+  ('es', 'Español', 'Spanish', '🇪🇸'),
+  ('pt', 'Português', 'Portuguese', '🇧🇷'),
+  ('id', 'Indonesia', 'Indonesian', '🇮🇩'),
+  ('bn', 'বাংলা', 'Bengali', '🇧🇩'),
+  ('tr', 'Türkçe', 'Turkish', '🇹🇷'),
+  ('fr', 'Français', 'French', '🇫🇷'),
+];
+
+int _i(dynamic v) => v is num ? v.toInt() : 0;
+
+/// 3D images already inside the app for the starter categories
+const _assetCats = {'funny', 'dosti', 'love', 'reactions', 'birthday', 'eid', 'cricket', 'office', 'school', 'shaadi'};
+
 class Category {
   final String id;
   final Map<String, String> name; // en / ur / hi
-  final String? image;
+  final String? image; // local asset
+  final String imageUrl; // uploaded by admin
   final String emoji;
   final Color color;
-  const Category(this.id, this.name, this.emoji, this.color, {this.image});
+  final int order;
+  Category(this.id, this.name, this.emoji, this.color, {this.image, this.imageUrl = '', this.order = 0});
+
+  factory Category.fromDoc(String id, Map<String, dynamic> d) {
+    final asset = (d['asset'] ?? '') as String;
+    final key = asset.startsWith('cat_') ? asset.substring(4) : asset;
+    return Category(
+      id,
+      {'en': (d['en'] ?? id) as String, 'ur': (d['ur'] ?? '') as String, 'hi': (d['hi'] ?? '') as String},
+      (d['emoji'] ?? '😂') as String,
+      Color(_i(d['color']) == 0 ? 0xFFC8F560 : _i(d['color'])),
+      image: _assetCats.contains(key) ? 'assets/images/cat_$key.webp' : null,
+      imageUrl: (d['imageUrl'] ?? '') as String,
+      order: _i(d['order']),
+    );
+  }
+
+  bool get hasImage => imageUrl.isNotEmpty || image != null;
+}
+
+/// Category picture: uploaded image, else the built-in 3D image, else the emoji
+Widget catImg(Category c, {double? width, double? height, BoxFit fit = BoxFit.contain}) {
+  final emoji = Center(child: Text(c.emoji, style: TextStyle(fontSize: (width ?? 60) * .6)));
+  if (c.imageUrl.isNotEmpty) {
+    return Image.network(c.imageUrl, width: width, height: height, fit: fit, errorBuilder: (_, __, ___) => emoji);
+  }
+  if (c.image != null) return Image.asset(c.image!, width: width, height: height, fit: fit);
+  return SizedBox(width: width, height: height, child: emoji);
 }
 
 class Meme {
-  final String id, title, lang, cat, url, emoji;
-  final int likes, views, sec;
+  final String id, title, lang, cat, url, emoji, thumb, type, publicId;
+  final int likes, views, shares, sec;
+  final bool featured, sound;
+  final DateTime created;
   final Color c1, c2;
-  final bool isNew;
-  const Meme({required this.id, required this.title, required this.lang, required this.cat, required this.likes, required this.views,
-      required this.sec, required this.url, required this.emoji, required this.c1, required this.c2, this.isNew = false});
+  Meme({
+    required this.id,
+    required this.title,
+    required this.lang,
+    required this.cat,
+    required this.likes,
+    required this.views,
+    required this.sec,
+    required this.url,
+    required this.emoji,
+    required this.c1,
+    required this.c2,
+    this.thumb = '',
+    this.type = 'video',
+    this.publicId = '',
+    this.shares = 0,
+    this.featured = false,
+    this.sound = false,
+    DateTime? created,
+  }) : created = created ?? DateTime.now();
+
+  factory Meme.fromDoc(String id, Map<String, dynamic> d) {
+    final cat = (d['cat'] ?? '') as String;
+    final c = catOf(cat).color;
+    return Meme(
+      id: id,
+      title: (d['title'] ?? '') as String,
+      lang: (d['lang'] ?? 'en') as String,
+      cat: cat,
+      likes: _i(d['likes']),
+      views: _i(d['views']),
+      shares: _i(d['shares']),
+      sec: _i(d['sec']),
+      url: (d['url'] ?? '') as String,
+      emoji: (d['emoji'] ?? '😂') as String,
+      thumb: (d['thumb'] ?? '') as String,
+      type: (d['type'] ?? 'video') as String,
+      publicId: (d['publicId'] ?? '') as String,
+      featured: d['featured'] == true,
+      sound: d['sound'] == true,
+      created: (d['createdAt'] as Timestamp?)?.toDate(),
+      c1: c,
+      c2: Color.lerp(c, Colors.black, .45)!,
+    );
+  }
+
+  bool get isVideo => type == 'video';
+  bool get isNew => DateTime.now().difference(created).inDays < 3;
+
+  /// Lighter video for phones (Cloudinary resizes on the fly)
+  String get playUrl => isVideo && publicId.isNotEmpty
+      ? 'https://res.cloudinary.com/$kCloudName/video/upload/q_auto,w_720,c_limit/$publicId.mp4'
+      : url;
 }
 
 class Sticker {
-  final String id;
-  final String? image;
-  final String emoji;
+  final String id, publicId, url, emoji;
+  final String? image; // kept for old widgets – always null now
   final String caption;
-  const Sticker(this.id, {this.image, this.emoji = '', this.caption = ''});
+  const Sticker(this.id, {this.publicId = '', this.url = '', this.emoji = '😂', this.image, this.caption = ''});
+
+  String _t(String tr, String fmt) => 'https://res.cloudinary.com/$kCloudName/image/upload/$tr/$publicId.$fmt';
+  String get preview => publicId.isEmpty ? url : _t('c_pad,w_256,h_256,b_transparent,q_auto', 'webp');
+  String webp(int q) => _t('c_pad,w_512,h_512,b_transparent,q_$q', 'webp');
 }
 
 class StickerPack {
-  final String id, name, author;
+  final String id, name, author, tray;
   final Color color;
   final bool animated;
+  final int downloads, order;
   final List<Sticker> stickers;
-  const StickerPack(this.id, this.name, this.color, this.stickers, {this.author = 'Memzy', this.animated = false});
+  StickerPack(this.id, this.name, this.color, this.stickers,
+      {this.author = 'Memzy', this.animated = false, this.downloads = 0, this.order = 0, this.tray = ''});
+
+  factory StickerPack.fromDoc(String id, Map<String, dynamic> d) {
+    final list = ((d['stickers'] as List?) ?? []);
+    final st = <Sticker>[];
+    for (var i = 0; i < list.length; i++) {
+      final m = Map<String, dynamic>.from(list[i] as Map);
+      st.add(Sticker('$id-$i', publicId: (m['publicId'] ?? '') as String, url: (m['url'] ?? '') as String, emoji: (m['emoji'] ?? '😂') as String));
+    }
+    return StickerPack(id, (d['name'] ?? '') as String, Color(_i(d['color']) == 0 ? 0xFFC8F560 : _i(d['color'])), st,
+        author: (d['author'] ?? 'Memzy') as String,
+        animated: d['animated'] == true,
+        downloads: _i(d['downloads']),
+        order: _i(d['order']),
+        tray: (d['tray'] ?? '') as String);
+  }
+
+  /// changes whenever the pack's stickers change (WhatsApp re-reads it then)
+  String get version => stickers.map((s) => s.publicId).join().hashCode.toUnsigned(31).toString();
+  String get trayUrl {
+    final pid = tray.isNotEmpty ? tray : (stickers.isEmpty ? '' : stickers.first.publicId);
+    return 'https://res.cloudinary.com/$kCloudName/image/upload/c_pad,w_96,h_96,b_transparent/$pid.png';
+  }
 }
 
-const kCategories = <Category>[
-  Category('funny', {'en': 'Funny', 'ur': 'مزاحیہ', 'hi': 'फ़नी'}, '😂', Color(0xFFFFC83D), image: 'assets/images/cat_funny.webp'),
-  Category('dosti', {'en': 'Dosti', 'ur': 'دوستی', 'hi': 'दोस्ती'}, '🤝', Color(0xFFC8F560), image: 'assets/images/cat_dosti.webp'),
-  Category('love', {'en': 'Love', 'ur': 'محبت', 'hi': 'प्यार'}, '❤️', Color(0xFFFF3D6E), image: 'assets/images/cat_love.webp'),
-  Category('reactions', {'en': 'Reactions', 'ur': 'ری ایکشن', 'hi': 'रिएक्शन'}, '😮', Color(0xFFFFB020), image: 'assets/images/cat_reactions.webp'),
-  Category('birthday', {'en': 'Birthday', 'ur': 'سالگرہ', 'hi': 'बर्थडे'}, '🎂', Color(0xFFFF7A1A), image: 'assets/images/cat_birthday.webp'),
-  Category('eid', {'en': 'Eid', 'ur': 'عید', 'hi': 'ईद'}, '🌙', Color(0xFFFFD84D), image: 'assets/images/cat_eid.webp'),
-  Category('cricket', {'en': 'Cricket', 'ur': 'کرکٹ', 'hi': 'क्रिकेट'}, '🏏', Color(0xFF2ED47A), image: 'assets/images/cat_cricket.webp'),
-  Category('office', {'en': 'Office', 'ur': 'آفس', 'hi': 'ऑफ़िस'}, '💼', Color(0xFFFF8C42), image: 'assets/images/cat_office.webp'),
-  Category('school', {'en': 'School', 'ur': 'سکول', 'hi': 'स्कूल'}, '📚', Color(0xFF4FC3F7), image: 'assets/images/cat_school.webp'),
-  Category('shaadi', {'en': 'Shaadi', 'ur': 'شادی', 'hi': 'शादी'}, '💍', Color(0xFFFFB347), image: 'assets/images/cat_shaadi.webp'),
-];
+// ── live lists (from Firebase) ──
+List<Category> get kCategories => Live.I.cats;
+List<Meme> get kMemes => Live.I.memes;
+List<Meme> get kSounds => Live.I.sounds;
+List<StickerPack> get kPacks => Live.I.packs;
 
-Category catOf(String id) => kCategories.firstWhere((c) => c.id == id, orElse: () => kCategories.first);
-
-const kMemes = <Meme>[
-  Meme(id: 'm1', title: 'Jab ammi ne report card dekh liya', lang: 'ur', cat: 'funny', likes: 39685, views: 436535, sec: 38, url: 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4', emoji: '😱', c1: const Color(0xFFFFC93C), c2: const Color(0xFFFF8A3C), isNew: true),
-  Meme(id: 'm2', title: 'Exam se pehle wali raat', lang: 'ur', cat: 'school', likes: 15101, views: 90606, sec: 12, url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4', emoji: '📚', c1: const Color(0xFFFF6B4A), c2: const Color(0xFFF2456B), isNew: false),
-  Meme(id: 'm3', title: 'Dost jab kehta hai "bas 5 minute"', lang: 'ur', cat: 'dosti', likes: 2029, views: 10145, sec: 40, url: 'https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4', emoji: '⏳', c1: const Color(0xFF2EC4A6), c2: const Color(0xFF1F8FCF), isNew: false),
-  Meme(id: 'm4', title: 'Shaadi mein khana khulte hi', lang: 'ur', cat: 'shaadi', likes: 42022, views: 462242, sec: 45, url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4', emoji: '🍗', c1: const Color(0xFF14213D), c2: const Color(0xFF3A5BA0), isNew: false),
-  Meme(id: 'm5', title: 'Bijli wapas aa gayi!', lang: 'ur', cat: 'funny', likes: 845, views: 10140, sec: 10, url: 'https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4', emoji: '💡', c1: const Color(0xFFFFB36B), c2: const Color(0xFFFF5E7E), isNew: true),
-  Meme(id: 'm6', title: 'Last ball pe 6 chahiye', lang: 'ur', cat: 'cricket', likes: 443, views: 3101, sec: 44, url: 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4', emoji: '🏏', c1: const Color(0xFF8BD450), c2: const Color(0xFF2EA66B), isNew: false),
-  Meme(id: 'm7', title: 'Boss ka call chhutti wale din', lang: 'ur', cat: 'office', likes: 33404, views: 367444, sec: 43, url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4', emoji: '📞', c1: const Color(0xFF4FC3F7), c2: const Color(0xFF2962FF), isNew: false),
-  Meme(id: 'm8', title: 'Ye kya keh diya tum ne', lang: 'ur', cat: 'reactions', likes: 1000, views: 8000, sec: 37, url: 'https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4', emoji: '😳', c1: const Color(0xFFFFC93C), c2: const Color(0xFFFF8A3C), isNew: false),
-  Meme(id: 'm9', title: 'Eidi ginte hue', lang: 'ur', cat: 'eid', likes: 218, views: 2398, sec: 23, url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4', emoji: '💸', c1: const Color(0xFFFF6B4A), c2: const Color(0xFFF2456B), isNew: true),
-  Meme(id: 'm10', title: 'Jab woh "seen" kar ke reply na kare', lang: 'ur', cat: 'love', likes: 1866, views: 14928, sec: 26, url: 'https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4', emoji: '💔', c1: const Color(0xFF2EC4A6), c2: const Color(0xFF1F8FCF), isNew: false),
-  Meme(id: 'm11', title: 'Cake kaatne se pehle sab ki mehnat', lang: 'ur', cat: 'birthday', likes: 36612, views: 146448, sec: 10, url: 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4', emoji: '🎂', c1: const Color(0xFF14213D), c2: const Color(0xFF3A5BA0), isNew: false),
-  Meme(id: 'm12', title: 'Rishta wali aunty ki entry', lang: 'ur', cat: 'funny', likes: 642, views: 5136, sec: 30, url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4', emoji: '👀', c1: const Color(0xFFFFB36B), c2: const Color(0xFFFF5E7E), isNew: false),
-  Meme(id: 'm13', title: 'जब मम्मी ने चप्पल उठाई', lang: 'hi', cat: 'funny', likes: 473, views: 3311, sec: 19, url: 'https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4', emoji: '🩴', c1: const Color(0xFF8BD450), c2: const Color(0xFF2EA66B), isNew: true),
-  Meme(id: 'm14', title: 'टीचर: कल टेस्ट है', lang: 'hi', cat: 'school', likes: 33801, views: 338010, sec: 32, url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4', emoji: '📝', c1: const Color(0xFF4FC3F7), c2: const Color(0xFF2962FF), isNew: false),
-  Meme(id: 'm15', title: 'दोस्त की शादी में नागिन डांस', lang: 'hi', cat: 'dosti', likes: 499, views: 3992, sec: 27, url: 'https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4', emoji: '🐍', c1: const Color(0xFFFFC93C), c2: const Color(0xFFFF8A3C), isNew: false),
-  Meme(id: 'm16', title: 'सोमवार सुबह का मूड', lang: 'hi', cat: 'office', likes: 23395, views: 93580, sec: 32, url: 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4', emoji: '😴', c1: const Color(0xFFFF6B4A), c2: const Color(0xFFF2456B), isNew: false),
-  Meme(id: 'm17', title: 'भाई ने आउट होकर बैट फेंका', lang: 'hi', cat: 'cricket', likes: 683, views: 3415, sec: 6, url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4', emoji: '😤', c1: const Color(0xFF2EC4A6), c2: const Color(0xFF1F8FCF), isNew: true),
-  Meme(id: 'm18', title: 'अरे वाह! क्या बात है', lang: 'hi', cat: 'reactions', likes: 33470, views: 200820, sec: 41, url: 'https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4', emoji: '🤩', c1: const Color(0xFF14213D), c2: const Color(0xFF3A5BA0), isNew: false),
-  Meme(id: 'm19', title: 'पापा की परी', lang: 'hi', cat: 'love', likes: 971, views: 5826, sec: 32, url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4', emoji: '🧚', c1: const Color(0xFFFFB36B), c2: const Color(0xFFFF5E7E), isNew: false),
-  Meme(id: 'm20', title: 'बर्थडे पर दोस्तों की मार', lang: 'hi', cat: 'birthday', likes: 10635, views: 106350, sec: 19, url: 'https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4', emoji: '🥳', c1: const Color(0xFF8BD450), c2: const Color(0xFF2EA66B), isNew: false),
-  Meme(id: 'm21', title: 'जब वाई-फाई चला गया', lang: 'hi', cat: 'funny', likes: 20681, views: 82724, sec: 19, url: 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4', emoji: '📶', c1: const Color(0xFF4FC3F7), c2: const Color(0xFF2962FF), isNew: true),
-  Meme(id: 'm22', title: 'रिश्तेदार: बेटा क्या कर रहे हो आजकल?', lang: 'hi', cat: 'shaadi', likes: 967, views: 3868, sec: 15, url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4', emoji: '🙄', c1: const Color(0xFFFFC93C), c2: const Color(0xFFFF8A3C), isNew: false),
-  Meme(id: 'm23', title: 'Me pretending to work', lang: 'en', cat: 'funny', likes: 31936, views: 127744, sec: 45, url: 'https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4', emoji: '💻', c1: const Color(0xFFFF6B4A), c2: const Color(0xFFF2456B), isNew: false),
-  Meme(id: 'm24', title: 'When the meeting could have been an email', lang: 'en', cat: 'office', likes: 22419, views: 112095, sec: 10, url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4', emoji: '📧', c1: const Color(0xFF2EC4A6), c2: const Color(0xFF1F8FCF), isNew: false),
-  Meme(id: 'm25', title: 'Wait… what?', lang: 'en', cat: 'reactions', likes: 569, views: 2276, sec: 44, url: 'https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4', emoji: '🤯', c1: const Color(0xFF14213D), c2: const Color(0xFF3A5BA0), isNew: true),
-  Meme(id: 'm26', title: 'Best friends at 3 AM', lang: 'en', cat: 'dosti', likes: 27359, views: 164154, sec: 43, url: 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4', emoji: '🌙', c1: const Color(0xFFFFB36B), c2: const Color(0xFFFF5E7E), isNew: false),
-  Meme(id: 'm27', title: 'When the teacher says "group project"', lang: 'en', cat: 'school', likes: 2181, views: 21810, sec: 17, url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4', emoji: '😩', c1: const Color(0xFF8BD450), c2: const Color(0xFF2EA66B), isNew: false),
-  Meme(id: 'm28', title: 'Single and loving the snacks', lang: 'en', cat: 'love', likes: 831, views: 5817, sec: 18, url: 'https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4', emoji: '🍿', c1: const Color(0xFF4FC3F7), c2: const Color(0xFF2962FF), isNew: false),
-  Meme(id: 'm29', title: 'Rain stopped play. Again.', lang: 'en', cat: 'cricket', likes: 849, views: 8490, sec: 36, url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4', emoji: '🌧️', c1: const Color(0xFFFFC93C), c2: const Color(0xFFFF8A3C), isNew: true),
-  Meme(id: 'm30', title: 'Another year of not adulting', lang: 'en', cat: 'birthday', likes: 521, views: 2605, sec: 12, url: 'https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4', emoji: '🎈', c1: const Color(0xFFFF6B4A), c2: const Color(0xFFF2456B), isNew: false),
-  Meme(id: 'm31', title: 'Diet starts tomorrow', lang: 'en', cat: 'funny', likes: 36577, views: 256039, sec: 31, url: 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4', emoji: '🍕', c1: const Color(0xFF2EC4A6), c2: const Color(0xFF1F8FCF), isNew: false),
-  Meme(id: 'm32', title: 'Family photo takes 40 attempts', lang: 'en', cat: 'eid', likes: 30578, views: 244624, sec: 39, url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4', emoji: '📸', c1: const Color(0xFF14213D), c2: const Color(0xFF3A5BA0), isNew: false),
-];
-
-const kPacks = <StickerPack>[
-  StickerPack('p1', 'Memzy Mascot', Color(0xFFC8F560), [
-    Sticker('s1', image: 'assets/images/mascot_laugh.webp'),
-    Sticker('s2', image: 'assets/images/mascot_phone.webp'),
-    Sticker('s3', image: 'assets/images/mascot_heart.webp'),
-    Sticker('s4', image: 'assets/images/mascot_sleep.webp'),
-    Sticker('s5', image: 'assets/images/mascot_search.webp'),
-    Sticker('s6', image: 'assets/images/mascot_sad.webp'),
-  ]),
-  StickerPack('p5', '3D Fun', Color(0xFFFF7A1A), [
-    Sticker('s27', image: 'assets/images/cat_funny.webp'),
-    Sticker('s28', image: 'assets/images/cat_reactions.webp'),
-    Sticker('s29', image: 'assets/images/cat_love.webp'),
-    Sticker('s30', image: 'assets/images/cat_dosti.webp'),
-    Sticker('s31', image: 'assets/images/cat_birthday.webp'),
-    Sticker('s32', image: 'assets/images/cat_eid.webp'),
-  ]),
-  StickerPack('p2', 'Desi Reactions', Color(0xFFFF6B4A), [
-    Sticker('s8', emoji: '😂', caption: 'Hahaha!'),
-    Sticker('s9', emoji: '🙄', caption: 'Bas kar'),
-    Sticker('s10', emoji: '😎', caption: 'Kya baat'),
-    Sticker('s11', emoji: '🤥', caption: 'Chal jhoota'),
-    Sticker('s12', emoji: '😤', caption: 'Ghussa'),
-    Sticker('s13', emoji: '🥲', caption: 'Dil toota'),
-    Sticker('s14', emoji: '🤯', caption: 'Dimagh kharab'),
-    Sticker('s15', emoji: '😴', caption: 'So jao'),
-  ], animated: true),
-  StickerPack('p3', 'Dosti Pack', Color(0xFF2EC4A6), [
-    Sticker('s16', emoji: '🤝', caption: 'Yaar hai'),
-    Sticker('s17', emoji: '🫂', caption: 'Jhappi'),
-    Sticker('s18', emoji: '🍔', caption: 'Treat de'),
-    Sticker('s19', emoji: '📞', caption: 'Call kar'),
-    Sticker('s20', emoji: '🏃', caption: 'Aa ja'),
-    Sticker('s21', emoji: '🎉', caption: 'Party!'),
-  ]),
-  StickerPack('p4', 'Eid & Events', Color(0xFF3A5BA0), [
-    Sticker('s22', emoji: '🌙', caption: 'Eid Mubarak'),
-    Sticker('s23', emoji: '💸', caption: 'Eidi do'),
-    Sticker('s24', emoji: '🎂', caption: 'Happy B\'day'),
-    Sticker('s25', emoji: '💍', caption: 'Mubarak ho'),
-    Sticker('s26', emoji: '🏏', caption: 'Pakistan!'),
-  ]),
-];
+final _fallback = Category('other', {'en': 'Other'}, '😂', const Color(0xFFC8F560));
+Category catOf(String id) {
+  for (final c in Live.I.cats) {
+    if (c.id == id) return c;
+  }
+  for (final c in Live.I.allCats) {
+    if (c.id == id) return c;
+  }
+  return _fallback;
+}

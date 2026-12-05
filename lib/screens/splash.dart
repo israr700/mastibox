@@ -6,7 +6,7 @@ import '../i18n.dart';
 import '../theme.dart';
 import '../widgets/motion.dart';
 import 'onboarding.dart';
-import 'shell.dart';
+import 'gate.dart';
 
 /// Splash: Masti squashes in with a bounce, lime rings pulse, the name slides up
 class SplashScreen extends StatefulWidget {
@@ -29,7 +29,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     await Future.wait([Store.I.load(), Future.delayed(const Duration(milliseconds: 2900))]);
     if (!mounted) return;
     Store.I.refresh();
-    Navigator.of(context).pushReplacement(smooth(Store.I.onboarded ? const Shell() : const OnboardingScreen()));
+    Navigator.of(context).pushReplacement(smooth(Store.I.onboarded ? const Gate() : const OnboardingScreen()));
   }
 
   @override

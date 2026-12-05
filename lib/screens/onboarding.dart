@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import '../data/content.dart';
 import '../data/store.dart';
 import '../i18n.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
-import 'shell.dart';
+import 'gate.dart';
 
 class _Page {
   final String pose, title, body, chip;
@@ -12,9 +13,9 @@ class _Page {
 }
 
 const _pages = [
-  _Page('laugh', 'Thousands of funny memes', 'Video memes and stickers in Urdu, Hindi and English, fresh every day.', '😂 Memes'),
-  _Page('phone', 'Send straight to WhatsApp', 'One tap to send any meme to a chat or put it on your status.', '🚀 WhatsApp'),
-  _Page('heart', 'Like, save and see what\'s hot', 'Your favourites in one place, and the most liked memes on top.', '❤️ Trending'),
+  _Page('laugh', 'Funny memes from everywhere', 'Video memes in many languages, fresh every day – for everyone, in every country.', '😂 Memes'),
+  _Page('phone', 'Send straight to WhatsApp', 'One tap to send a meme, add sticker packs, or make a sound sticker.', '🚀 WhatsApp'),
+  _Page('heart', 'Like, save and chat with us', 'See what\'s hot, keep your favourites, and get news from the Memzy team.', '❤️ Trending'),
 ];
 
 /// Dark onboarding: big floating mascot, segmented progress, bold headline
@@ -144,11 +145,7 @@ class LangPickScreen extends StatefulWidget {
 class _LangPickScreenState extends State<LangPickScreen> {
   late final Set<String> _memes = {...Store.I.memeLangs};
 
-  static const _langs = [
-    ('ur', 'اردو', 'Urdu', '🇵🇰'),
-    ('hi', 'हिन्दी', 'Hindi', '🇮🇳'),
-    ('en', 'English', 'English', '🌍'),
-  ];
+  static const _langs = kLangList;
 
   Future<void> _done() async {
     final s = Store.I;
@@ -157,7 +154,7 @@ class _LangPickScreenState extends State<LangPickScreen> {
     await s.save();
     if (!mounted) return;
     if (widget.first) {
-      Navigator.of(context).pushAndRemoveUntil(smooth(const Shell()), (_) => false);
+      Navigator.of(context).pushAndRemoveUntil(smooth(const Gate()), (_) => false);
     } else {
       Navigator.pop(context);
     }
@@ -168,7 +165,7 @@ class _LangPickScreenState extends State<LangPickScreen> {
     return AnimatedBuilder(
       animation: Store.I,
       builder: (_, __) => Scaffold(
-        appBar: widget.first ? null : AppBar(title: Text(tr('Languages'))),
+        appBar: widget.first ? null : AppBar(title: const Text('Meme languages')),
         body: GlowBackground(
           child: SafeArea(
             child: ListView(padding: const EdgeInsets.fromLTRB(22, 18, 22, 30), children: [
@@ -176,44 +173,16 @@ class _LangPickScreenState extends State<LangPickScreen> {
                 FadeSlide(child: Center(child: Mascot('search', size: 150))),
                 FadeSlide(
                   delay: 60,
-                  child: Text(tr('Choose your languages'), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: M.ink, letterSpacing: -.8)),
+                  child: Text('Choose meme languages', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: M.ink, letterSpacing: -.8)),
                 ),
                 const SizedBox(height: 6),
                 FadeSlide(delay: 90, child: Text(tr('You can change this any time in Settings.'), style: TextStyle(color: M.sub))),
                 const SizedBox(height: 24),
               ],
-              FadeSlide(delay: 120, child: _title(tr('App language'))),
-              FadeSlide(
-                delay: 150,
-                child: Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(color: M.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: M.line)),
-                  child: Row(children: [
-                    for (final (code, native, _, _) in _langs)
-                      Expanded(
-                        child: Pressable(
-                          onTap: () {
-                            Store.I.uiLang = code;
-                            Store.I.save();
-                          },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 250),
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(color: Store.I.uiLang == code ? M.lime : Colors.transparent, borderRadius: BorderRadius.circular(18)),
-                            child: Text(native,
-                                style: TextStyle(color: Store.I.uiLang == code ? M.night : M.ink, fontWeight: FontWeight.w700, fontSize: 15)),
-                          ),
-                        ),
-                      ),
-                  ]),
-                ),
-              ),
-              const SizedBox(height: 26),
               FadeSlide(delay: 180, child: _title(tr('Show memes in'))),
               for (var i = 0; i < _langs.length; i++)
                 FadeSlide(
-                  delay: 210 + i * 60,
+                  delay: 150 + (i < 6 ? i : 6) * 50,
                   child: Builder(builder: (_) {
                     final (code, native, en, flag) = _langs[i];
                     final on = _memes.contains(code);
@@ -263,7 +232,7 @@ class _LangPickScreenState extends State<LangPickScreen> {
                   }),
                 ),
               const SizedBox(height: 22),
-              FadeSlide(delay: 420, child: BigButton(widget.first ? tr('Start laughing') : tr('Save'), icon: Icons.arrow_forward_rounded, onTap: _done)),
+              FadeSlide(delay: 300, child: BigButton(widget.first ? tr('Start laughing') : tr('Save'), icon: Icons.arrow_forward_rounded, onTap: _done)),
             ]),
           ),
         ),

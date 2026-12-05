@@ -3,6 +3,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme.dart';
 import 'content.dart';
+import 'live.dart';
 
 /// App state saved on the phone: likes, favourites, languages, theme
 class Store extends ChangeNotifier {
@@ -13,8 +14,8 @@ class Store extends ChangeNotifier {
   bool loaded = false;
 
   bool onboarded = false;
-  String uiLang = 'en'; // app language: en / ur / hi
-  Set<String> memeLangs = {'ur', 'hi', 'en'}; // which memes to show
+  String uiLang = 'en'; // the app is English
+  Set<String> memeLangs = {for (final l in kLangList) l.$1}; // which memes to show
   bool light = false; // dark is the default look
   final Set<String> liked = {};
   final Set<String> favMemes = {};
@@ -27,7 +28,7 @@ class Store extends ChangeNotifier {
     if (loaded) return;
     _p = await SharedPreferences.getInstance();
     onboarded = _p.getBool('onboarded') ?? false;
-    uiLang = _p.getString('uiLang') ?? 'en';
+    uiLang = 'en';
     light = _p.getBool('light') ?? false;
     M.light = light;
     final ml = _p.getStringList('memeLangs');
@@ -65,24 +66,34 @@ class Store extends ChangeNotifier {
 
   // ── content (filtered by the chosen meme languages) ──
   List<Meme> get memes => kMemes.where((m) => memeLangs.contains(m.lang)).toList();
+  List<Meme> get sounds => kSounds.where((m) => memeLangs.contains(m.lang)).toList();
+  List<Meme> get featured {
+    final f = memes.where((m) => m.featured).toList();
+    return f.isNotEmpty ? f : trending.take(5).toList();
+  }
   List<Meme> byCat(String cat) => memes.where((m) => m.cat == cat).toList();
   List<Meme> get trending => [...memes]..sort((a, b) => likesOf(b).compareTo(likesOf(a)));
-  List<Meme> get fresh => memes.where((m) => m.isNew).toList();
+  List<Meme> get fresh => memes.take(30).toList();
   List<Meme> search(String q) {
     final s = q.toLowerCase().trim();
     if (s.isEmpty) return [];
     return memes.where((m) => m.title.toLowerCase().contains(s) || catOf(m.cat).name.values.any((n) => n.toLowerCase().contains(s))).toList();
   }
 
-  int likesOf(Meme m) => m.likes + (liked.contains(m.id) ? 1 : 0);
+  int likesOf(Meme m) => m.likes < 0 ? 0 : m.likes;
 
   void toggleLike(Meme m) {
-    liked.contains(m.id) ? liked.remove(m.id) : liked.add(m.id);
+    final on = !liked.contains(m.id);
+    on ? liked.add(m.id) : liked.remove(m.id);
+    Live.I.setLike(m, on);
     save();
   }
 
   void like(Meme m) {
-    if (liked.add(m.id)) save();
+    if (liked.add(m.id)) {
+      Live.I.setLike(m, true);
+      save();
+    }
   }
 
   void toggleFav(Meme m) {
