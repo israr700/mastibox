@@ -109,14 +109,14 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                   child: Transform.translate(
                     offset: Offset(0, 30 * (1 - name)),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const Text('Masti', style: TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w800, letterSpacing: -1)),
+                      const Text('Mem', style: TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w800, letterSpacing: -1)),
                       const SizedBox(width: 8),
                       Transform.rotate(
                         angle: -.06,
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
                           decoration: BoxDecoration(color: M.lime, borderRadius: BorderRadius.circular(16), boxShadow: M.glow(M.lime, .5, 20)),
-                          child: const Text('Box', style: TextStyle(color: M.night, fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: -1)),
+                          child: const Text('zy', style: TextStyle(color: M.night, fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: -1)),
                         ),
                       ),
                     ]),

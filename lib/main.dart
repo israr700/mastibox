@@ -8,16 +8,16 @@ import 'theme.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(const MastiApp());
+  runApp(const MemzyApp());
 }
 
-class MastiApp extends StatelessWidget {
-  const MastiApp({super.key});
+class MemzyApp extends StatelessWidget {
+  const MemzyApp({super.key});
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: Store.I,
         builder: (_, __) => MaterialApp(
-          title: 'Masti Box',
+          title: 'Memzy',
           debugShowCheckedModeBanner: false,
           theme: M.theme(),
           builder: (context, child) => Directionality(

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Masti Box "Neon Pop" design system.
+/// Memzy "Neon Pop" design system.
 /// Dark charcoal + electric lime + tangerine (dark is the default), with a clean light mode.
 /// Brand colours are const; surface colours are getters (never inside a `const` expression).
 class M {

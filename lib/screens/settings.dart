@@ -68,17 +68,17 @@ class SettingsTab extends StatelessWidget {
         FadeSlide(
           delay: 180,
           child: _card([
-            _row(Icons.share_rounded, tr('Share Masti Box'), tr('Send the app to your friends'), M.whatsapp,
-                () => Share.share(tr('Download Masti Box for the funniest memes and stickers in Urdu, Hindi and English!'))),
+            _row(Icons.share_rounded, tr('Share Memzy'), tr('Send the app to your friends'), M.whatsapp,
+                () => Share.share(tr('Download Memzy for the funniest memes and stickers in Urdu, Hindi and English!'))),
             _row(Icons.star_rounded, tr('Rate us'), tr('Tell us how we are doing'), M.orange, () => snack(context, tr('Thank you! ❤️'))),
-            _row(Icons.info_outline_rounded, tr('About'), 'Masti Box v1.2 · UI preview', M.sub,
-                () => showAboutDialog(context: context, applicationName: 'Masti Box', applicationVersion: '1.0 (UI preview)', applicationLegalese: 'Developed by Israr')),
+            _row(Icons.info_outline_rounded, tr('About'), 'Memzy v1.3 · UI preview', M.sub,
+                () => showAboutDialog(context: context, applicationName: 'Memzy', applicationVersion: '1.3 (UI preview)', applicationLegalese: 'Developed by Israr')),
           ]),
         ),
         const SizedBox(height: 28),
         Center(
           child: Column(children: [
-            Text('Masti Box', style: TextStyle(color: M.sub, fontWeight: FontWeight.w700)),
+            Text('Memzy', style: TextStyle(color: M.sub, fontWeight: FontWeight.w700)),
             Text('Developed by Israr', style: TextStyle(color: M.muted, fontSize: 12)),
           ]),
         ),

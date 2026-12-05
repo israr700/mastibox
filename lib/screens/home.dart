@@ -89,12 +89,12 @@ class _HomeTabState extends State<HomeTab> {
         child: Row(children: [
           ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('assets/images/logo.webp', width: 38, height: 38)),
           const SizedBox(width: 10),
-          Text('Masti', style: TextStyle(color: M.ink, fontWeight: FontWeight.w800, fontSize: 21, letterSpacing: -.5)),
+          Text('Mem', style: TextStyle(color: M.ink, fontWeight: FontWeight.w800, fontSize: 21, letterSpacing: -.5)),
           const SizedBox(width: 5),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
             decoration: BoxDecoration(color: M.lime, borderRadius: BorderRadius.circular(8)),
-            child: const Text('Box', style: TextStyle(color: M.night, fontWeight: FontWeight.w800, fontSize: 18, letterSpacing: -.5)),
+            child: const Text('zy', style: TextStyle(color: M.night, fontWeight: FontWeight.w800, fontSize: 18, letterSpacing: -.5)),
           ),
           const Spacer(),
           Container(

@@ -16,7 +16,7 @@ import '../widgets/motion.dart';
 /// Downloads a meme video once (cached) and returns the local file
 Future<File> memeFile(Meme m) async {
   final dir = await getTemporaryDirectory();
-  final f = File('${dir.path}/masti_${m.id}.mp4');
+  final f = File('${dir.path}/memzy_${m.id}.mp4');
   if (await f.exists() && await f.length() > 1000) return f;
   final r = await http.get(Uri.parse(m.url));
   if (r.statusCode != 200) throw Exception('Download failed (${r.statusCode})');
@@ -28,7 +28,7 @@ Future<void> shareMeme(BuildContext context, Meme m, {bool whatsapp = false}) as
   snack(context, whatsapp ? tr('Preparing for WhatsApp…') : tr('Preparing video…'));
   try {
     final f = await memeFile(m);
-    await Share.shareXFiles([XFile(f.path, mimeType: 'video/mp4')], text: '${m.title} 😂 — Masti Box');
+    await Share.shareXFiles([XFile(f.path, mimeType: 'video/mp4')], text: '${m.title} 😂 — Memzy');
   } catch (e) {
     if (context.mounted) snack(context, tr('No internet. Please try again.'));
   }

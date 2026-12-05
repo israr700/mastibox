@@ -1,11 +1,11 @@
 import re, os, shutil, glob
 A = 'android/app/src/main/AndroidManifest.xml'
 m = open(A).read()
-m = re.sub(r'android:label="[^"]*"', 'android:label="Masti Box"', m)
+m = re.sub(r'android:label="[^"]*"', 'android:label="Memzy"', m)
 perms = ['INTERNET']
 add = ''.join(f'    <uses-permission android:name="android.permission.{p}"/>\n' for p in perms if p not in m)
 m = m.replace('<application', add + '    <application', 1)
-# apps Masti Box opens: WhatsApp / browser, SMS, phone
+# apps Memzy opens: WhatsApp / browser, SMS, phone
 q = ('        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>\n'
      '        <intent><action android:name="android.intent.action.SENDTO"/><data android:scheme="sms"/></intent>\n'
      '        <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>\n'

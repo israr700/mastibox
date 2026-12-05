@@ -32,7 +32,7 @@ class StickerPack {
   final Color color;
   final bool animated;
   final List<Sticker> stickers;
-  const StickerPack(this.id, this.name, this.color, this.stickers, {this.author = 'Masti Box', this.animated = false});
+  const StickerPack(this.id, this.name, this.color, this.stickers, {this.author = 'Memzy', this.animated = false});
 }
 
 const kCategories = <Category>[
@@ -86,7 +86,7 @@ const kMemes = <Meme>[
 ];
 
 const kPacks = <StickerPack>[
-  StickerPack('p1', 'Masti Mascot', Color(0xFFC8F560), [
+  StickerPack('p1', 'Memzy Mascot', Color(0xFFC8F560), [
     Sticker('s1', image: 'assets/images/mascot_laugh.webp'),
     Sticker('s2', image: 'assets/images/mascot_phone.webp'),
     Sticker('s3', image: 'assets/images/mascot_heart.webp'),

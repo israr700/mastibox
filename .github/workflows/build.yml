@@ -1,4 +1,4 @@
-name: Build MastiBox APK
+name: Build Memzy APK
 on:
   push:
     branches: [main, master]
@@ -18,11 +18,11 @@ jobs:
           cp tools/debug.keystore ~/.android/debug.keystore
       - name: Create android folder
         run: |
-          flutter create --org com.israr --project-name mastibox --platforms android .
+          flutter create --org com.israr --project-name memzy --platforms android .
           python3 tools/patch_android.py
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: MastiBox
+          name: Memzy
           path: build/app/outputs/flutter-apk/app-release.apk
