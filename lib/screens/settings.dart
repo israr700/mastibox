@@ -71,7 +71,7 @@ class SettingsTab extends StatelessWidget {
             _row(Icons.share_rounded, tr('Share Masti Box'), tr('Send the app to your friends'), M.whatsapp,
                 () => Share.share(tr('Download Masti Box for the funniest memes and stickers in Urdu, Hindi and English!'))),
             _row(Icons.star_rounded, tr('Rate us'), tr('Tell us how we are doing'), M.orange, () => snack(context, tr('Thank you! ❤️'))),
-            _row(Icons.info_outline_rounded, tr('About'), 'Masti Box v1.0 · UI preview', M.sub,
+            _row(Icons.info_outline_rounded, tr('About'), 'Masti Box v1.2 · UI preview', M.sub,
                 () => showAboutDialog(context: context, applicationName: 'Masti Box', applicationVersion: '1.0 (UI preview)', applicationLegalese: 'Developed by Israr')),
           ]),
         ),

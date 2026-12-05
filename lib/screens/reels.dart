@@ -212,7 +212,7 @@ class _ReelPageState extends State<_ReelPage> with TickerProviderStateMixin {
         AnimatedOpacity(
           opacity: ready ? 0 : 1,
           duration: const Duration(milliseconds: 400),
-          child: MemeCover(meme: m, showTitle: false, iconScale: .55),
+          child: MemeCover(meme: m, showTitle: false, iconScale: .55, showEmoji: false),
         ),
         if (ready)
           FadeSlide(

@@ -210,7 +210,7 @@ class _HomeTabState extends State<HomeTab> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(28),
                         child: Stack(fit: StackFit.expand, children: [
-                          MemeCover(meme: m, showTitle: false, iconScale: .42),
+                          MemeCover(meme: m, showTitle: false, iconScale: .42, showEmoji: false),
                           DecoratedBox(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(

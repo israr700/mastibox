@@ -5,7 +5,7 @@ m = re.sub(r'android:label="[^"]*"', 'android:label="Masti Box"', m)
 perms = ['INTERNET']
 add = ''.join(f'    <uses-permission android:name="android.permission.{p}"/>\n' for p in perms if p not in m)
 m = m.replace('<application', add + '    <application', 1)
-# apps Kredo opens: WhatsApp / browser, SMS, phone
+# apps Masti Box opens: WhatsApp / browser, SMS, phone
 q = ('        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>\n'
      '        <intent><action android:name="android.intent.action.SENDTO"/><data android:scheme="sms"/></intent>\n'
      '        <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>\n'
@@ -28,12 +28,17 @@ for g in glob.glob('android/app/build.gradle*'):
 for d in glob.glob('tools/icon/mipmap-*'):
     dst = 'android/app/src/main/res/' + os.path.basename(d)
     os.makedirs(dst, exist_ok=True)
-    shutil.copy(d + '/ic_launcher.png', dst + '/ic_launcher.png')
+    for f in os.listdir(d):
+        shutil.copy(d + '/' + f, dst + '/' + f)
+os.makedirs('android/app/src/main/res/mipmap-anydpi-v26', exist_ok=True)
+open('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml', 'w').write(
+    '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+    '  <background android:drawable="@mipmap/ic_launcher_background"/>\n  <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n')
 
 os.makedirs('android/app/src/main/res/values', exist_ok=True)
 open('android/app/src/main/res/values/colors.xml', 'w').write(
-    '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="kr_bg">#0B1530</color></resources>\n')
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="mb_bg">#0D0E12</color></resources>\n')
 for f in glob.glob('android/app/src/main/res/drawable*/launch_background.xml'):
     open(f, 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
-                       '  <item android:drawable="@color/kr_bg"/>\n</layer-list>\n')
+                       '  <item android:drawable="@color/mb_bg"/>\n</layer-list>\n')
 print('patched')

@@ -82,48 +82,60 @@ class _ShellState extends State<Shell> {
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .4), blurRadius: 24, offset: const Offset(0, 10))],
         ),
         child: LayoutBuilder(builder: (_, box) {
-          final w = box.maxWidth / _icons.length;
+          final n = _icons.length;
+          final selW = box.maxWidth * .36;
+          final otherW = (box.maxWidth - selW) / (n - 1);
+          double left = 0;
+          for (var i = 0; i < _tab; i++) {
+            left += otherW;
+          }
           return Stack(children: [
-            // sliding lime blob behind the active tab
-            AnimatedPositionedDirectional(
+            // sliding lime pill behind the active tab
+            AnimatedPositioned(
               duration: const Duration(milliseconds: 380),
               curve: Curves.easeOutBack,
-              start: w * _tab + 6,
+              left: left + 4,
               top: 9,
-              width: w - 12,
+              width: selW - 8,
               height: 48,
               child: Container(
                 decoration: BoxDecoration(color: M.lime, borderRadius: BorderRadius.circular(24), boxShadow: M.glow(M.lime, .45, 16)),
               ),
             ),
-            Row(children: [for (var i = 0; i < _icons.length; i++) _item(i)]),
+            Row(children: [for (var i = 0; i < n; i++) _item(i, i == _tab ? selW : otherW)]),
           ]);
         }),
       ),
     );
   }
 
-  Widget _item(int i) {
+  Widget _item(int i, double width) {
     final sel = _tab == i;
-    return Expanded(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutBack,
+      width: width,
+      height: 66,
       child: Pressable(
         onTap: () => go(i),
-        child: SizedBox(
-          height: 66,
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            AnimatedScale(
-              scale: sel ? 1.08 : 1,
-              duration: const Duration(milliseconds: 250),
-              child: Icon(_icons[i], size: 22, color: sel ? M.night : Colors.white.withValues(alpha: .55)),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                AnimatedScale(
+                  scale: sel ? 1.08 : 1,
+                  duration: const Duration(milliseconds: 250),
+                  child: Icon(_icons[i], size: 23, color: sel ? M.night : Colors.white.withValues(alpha: .55)),
+                ),
+                if (sel) ...[
+                  const SizedBox(width: 6),
+                  Text(tr(_labels[i]), maxLines: 1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: M.night)),
+                ],
+              ]),
             ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 250),
-              child: sel
-                  ? Text(tr(_labels[i]),
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: M.night))
-                  : const SizedBox(),
-            ),
-          ]),
+          ),
         ),
       ),
     );

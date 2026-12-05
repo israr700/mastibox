@@ -204,7 +204,8 @@ class MemeCover extends StatelessWidget {
   final Meme meme;
   final bool showTitle;
   final double iconScale;
-  const MemeCover({super.key, required this.meme, this.showTitle = true, this.iconScale = .62});
+  final bool showEmoji;
+  const MemeCover({super.key, required this.meme, this.showTitle = true, this.iconScale = .62, this.showEmoji = true});
   @override
   Widget build(BuildContext context) {
     final cat = catOf(meme.cat);
@@ -240,7 +241,7 @@ class MemeCover extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(left: 10, top: 10, child: Text(meme.emoji, style: TextStyle(fontSize: math.max(16.0, w * .12)))),
+          if (showEmoji) Positioned(left: 10, top: 10, child: Text(meme.emoji, style: TextStyle(fontSize: math.max(16.0, w * .12)))),
           if (showTitle)
             Positioned(
               left: 0,
