@@ -24,7 +24,7 @@ class StickersTab extends StatelessWidget {
       child: ListView(padding: const EdgeInsets.fromLTRB(0, 14, 0, 130), physics: const BouncingScrollPhysics(), children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: FadeSlide(child: Text(tr('Stickers'), style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: M.ink))),
+          child: FadeSlide(child: Text(tr('Stickers'), style: TextStyle(letterSpacing: -.8, fontSize: 30, fontWeight: FontWeight.w800, color: M.ink))),
         ),
         const SizedBox(height: 4),
         Padding(
@@ -37,11 +37,15 @@ class StickersTab extends StatelessWidget {
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 18),
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(gradient: M.navyGrad, borderRadius: BorderRadius.circular(26), boxShadow: M.shadow(.2)),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2B3A12), Color(0xFF17181F)]),
+              border: Border.all(color: M.lime.withValues(alpha: .35)),
+            ),
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Tag(tr('NEW'), fg: M.navy, bg: M.yellow),
+                  Tag(tr('NEW'), fg: M.night, bg: M.lime),
                   const SizedBox(height: 8),
                   Text(tr('Make your own sticker'), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
@@ -51,13 +55,13 @@ class StickersTab extends StatelessWidget {
                     onTap: () => snack(context, tr('Sticker maker comes with the next update')),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                      decoration: BoxDecoration(gradient: M.sunGrad, borderRadius: BorderRadius.circular(14)),
-                      child: Text(tr('Try it'), style: const TextStyle(color: M.navy, fontWeight: FontWeight.w800)),
+                      decoration: BoxDecoration(color: M.lime, borderRadius: BorderRadius.circular(20)),
+                      child: Text(tr('Try it'), style: const TextStyle(color: M.night, fontWeight: FontWeight.w800)),
                     ),
                   ),
                 ]),
               ),
-              Floaty(child: ClipRRect(borderRadius: BorderRadius.circular(24), child: Image.asset('assets/images/cat_funny.webp', width: 100))),
+              const Mascot('heart', size: 100),
             ]),
           ),
         ),
@@ -86,7 +90,7 @@ class _PackCard extends StatelessWidget {
               Container(width: 10, height: 10, decoration: BoxDecoration(color: pack.color, shape: BoxShape.circle)),
               const SizedBox(width: 8),
               Expanded(child: Text(pack.name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: M.ink))),
-              if (pack.animated) ...[Tag(tr('Animated'), fg: M.coral, bg: M.coralSoft, icon: Icons.auto_awesome_rounded), const SizedBox(width: 6)],
+              if (pack.animated) ...[Tag(tr('Animated'), fg: M.night, bg: M.orange, icon: Icons.auto_awesome_rounded), const SizedBox(width: 6)],
               Text('${pack.stickers.length}', style: TextStyle(color: M.sub, fontWeight: FontWeight.w600)),
             ]),
             const SizedBox(height: 10),
@@ -155,7 +159,7 @@ class PackScreen extends StatelessWidget {
             actions: [
               IconButton(
                 onPressed: () => Store.I.toggleFavPack(pack),
-                icon: Icon(fav ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: fav ? M.yellow : M.ink),
+                icon: Icon(fav ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: fav ? M.limeText : M.ink),
               ),
             ],
           ),
@@ -210,7 +214,7 @@ class PackScreen extends StatelessWidget {
           const SizedBox(height: 20),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: BigButton(tr('Send on WhatsApp'), icon: Icons.chat_rounded, gradient: const LinearGradient(colors: [Color(0xFF4BE07F), M.whatsapp]),
+            child: BigButton(tr('Send on WhatsApp'), icon: Icons.chat_rounded, gradient: const LinearGradient(colors: [Color(0xFF4BE07F), M.whatsapp]), fg: Colors.white,
                 onTap: () => _send(c, key)),
           ),
         ]),

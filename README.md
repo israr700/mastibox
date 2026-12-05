@@ -1,14 +1,16 @@
-# Masti Box – user app (UI preview)
+# Masti Box – user app (UI v2, "Neon Pop")
 Developed by Israr
 
-Demo content only (no Firebase yet). Videos are short public sample clips until the admin panel uploads real memes.
+Demo content only (no Firebase yet).
 
-## Termux
-    cd ~ && rm -rf mastibox && mkdir mastibox && cd mastibox
-    unzip -o /sdcard/Download/MastiBox_UI.zip
+## Update (Termux)
+    cd ~/mastibox
+    rm -rf mb_new && mkdir mb_new
+    unzip -o /sdcard/Download/MastiBox_UI_v2.zip -d mb_new
+    rm -rf mastibox/lib mastibox/assets/images
+    cp -r mb_new/mastibox/. mastibox/
     cd mastibox
-    git init && git add . && git commit -m "Masti Box UI"
-    git branch -M main
-    gh repo create mastibox --public --source=. --push
+    git add -A && git commit -m "Masti Box UI v2"
+    git push
     sleep 20; gh run watch
     gh run download -n MastiBox -D /sdcard/Download/MastiBox

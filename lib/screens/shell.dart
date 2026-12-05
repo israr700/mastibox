@@ -43,7 +43,7 @@ class _ShellState extends State<Shell> {
           SettingsTab(),
         ];
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: (reels || _tab == 0 || M.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          value: (reels || !M.light ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
               .copyWith(statusBarColor: Colors.transparent, systemNavigationBarColor: reels ? Colors.black : M.bg),
           child: Scaffold(
             extendBody: true,
@@ -71,16 +71,34 @@ class _ShellState extends State<Shell> {
   Widget _nav(bool reels) {
     final bottom = MediaQuery.of(context).padding.bottom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(14, 0, 14, bottom + 10),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, bottom + 10),
       child: Container(
-        height: 68,
+        height: 66,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
-          color: reels ? Colors.black.withValues(alpha: .55) : M.navy,
-          borderRadius: BorderRadius.circular(26),
-          border: reels ? Border.all(color: Colors.white12) : null,
-          boxShadow: [BoxShadow(color: M.navy.withValues(alpha: .3), blurRadius: 24, offset: const Offset(0, 10))],
+          color: reels ? Colors.black.withValues(alpha: .6) : (M.light ? M.night : const Color(0xFF1B1D25)),
+          borderRadius: BorderRadius.circular(33),
+          border: Border.all(color: Colors.white.withValues(alpha: .08)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .4), blurRadius: 24, offset: const Offset(0, 10))],
         ),
-        child: Row(children: [for (var i = 0; i < _icons.length; i++) _item(i)]),
+        child: LayoutBuilder(builder: (_, box) {
+          final w = box.maxWidth / _icons.length;
+          return Stack(children: [
+            // sliding lime blob behind the active tab
+            AnimatedPositionedDirectional(
+              duration: const Duration(milliseconds: 380),
+              curve: Curves.easeOutBack,
+              start: w * _tab + 6,
+              top: 9,
+              width: w - 12,
+              height: 48,
+              child: Container(
+                decoration: BoxDecoration(color: M.lime, borderRadius: BorderRadius.circular(24), boxShadow: M.glow(M.lime, .45, 16)),
+              ),
+            ),
+            Row(children: [for (var i = 0; i < _icons.length; i++) _item(i)]),
+          ]);
+        }),
       ),
     );
   }
@@ -90,24 +108,23 @@ class _ShellState extends State<Shell> {
     return Expanded(
       child: Pressable(
         onTap: () => go(i),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 320),
-            curve: Curves.easeOutBack,
-            padding: EdgeInsets.symmetric(horizontal: sel ? 14 : 0, vertical: 5),
-            decoration: BoxDecoration(gradient: sel ? M.sunGrad : null, borderRadius: BorderRadius.circular(14)),
-            child: AnimatedScale(
-              scale: sel ? 1.1 : 1,
+        child: SizedBox(
+          height: 66,
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            AnimatedScale(
+              scale: sel ? 1.08 : 1,
               duration: const Duration(milliseconds: 250),
-              child: Icon(_icons[i], size: 22, color: sel ? M.navy : Colors.white.withValues(alpha: .6)),
+              child: Icon(_icons[i], size: 22, color: sel ? M.night : Colors.white.withValues(alpha: .55)),
             ),
-          ),
-          const SizedBox(height: 3),
-          Text(tr(_labels[i]),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 10.5, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: sel ? Colors.white : Colors.white54)),
-        ]),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 250),
+              child: sel
+                  ? Text(tr(_labels[i]),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: M.night))
+                  : const SizedBox(),
+            ),
+          ]),
+        ),
       ),
     );
   }

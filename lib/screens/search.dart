@@ -5,7 +5,7 @@ import '../i18n.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
-import 'home.dart' show CategoryChip;
+import 'home.dart' show CategoryCard;
 import 'reels.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -49,7 +49,7 @@ class _SearchScreenState extends State<SearchScreen> {
             onSubmitted: (v) => Store.I.addSearch(v),
             decoration: InputDecoration(
               hintText: tr('Search memes'),
-              prefixIcon: const Icon(Icons.search_rounded, color: M.coral),
+              prefixIcon: Icon(Icons.search_rounded, color: M.limeText),
               suffixIcon: _q.isEmpty ? null : IconButton(onPressed: () => _set(''), icon: const Icon(Icons.close_rounded)),
               contentPadding: const EdgeInsets.symmetric(vertical: 10),
             ),
@@ -73,17 +73,19 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
               const SizedBox(height: 22),
               SectionTitle(tr('Categories'), emoji: '🗂️'),
-              SizedBox(
-                height: 118,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  children: [for (final c in kCategories) CategoryChip(cat: c)],
-                ),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 1.75,
+                children: [for (final c in kCategories) CategoryCard(cat: c)],
               ),
             ])
           : res.isEmpty
-              ? SingleChildScrollView(child: EmptyState(title: tr('Nothing found'), text: tr('Try another word, like "exam" or "shaadi".')))
+              ? SingleChildScrollView(child: EmptyState(pose: 'search', title: tr('Nothing found'), text: tr('Try another word, like "exam" or "shaadi".')))
               : GridView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 30),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .78),
@@ -101,9 +103,9 @@ class _SearchScreenState extends State<SearchScreen> {
         onTap: () => _set(q),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(color: M.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: M.line)),
+          decoration: BoxDecoration(color: M.card, borderRadius: BorderRadius.circular(20), border: Border.all(color: M.line)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 16, color: M.coral),
+            Icon(icon, size: 16, color: M.limeText),
             const SizedBox(width: 6),
             Text(q, style: TextStyle(color: M.ink, fontWeight: FontWeight.w600)),
           ]),

@@ -1,61 +1,58 @@
 import 'package:flutter/material.dart';
 
-/// Masti Box design system: sunny yellow + coral on warm cream (light) or deep navy (dark).
+/// Masti Box "Neon Pop" design system.
+/// Dark charcoal + electric lime + tangerine (dark is the default), with a clean light mode.
 /// Brand colours are const; surface colours are getters (never inside a `const` expression).
 class M {
-  static bool dark = false;
+  static bool light = false;
 
-  static const yellow = Color(0xFFFFC93C);
-  static const coral = Color(0xFFFF6B4A);
-  static const navy = Color(0xFF14213D);
-  static const navyDeep = Color(0xFF0B1530);
-  static const mint = Color(0xFF2EC4A6);
+  // brand
+  static const lime = Color(0xFFC8F560);
+  static const limeDeep = Color(0xFF9BD12E);
+  static const orange = Color(0xFFFF7A1A);
+  static const heart = Color(0xFFFF3D6E);
   static const whatsapp = Color(0xFF25D366);
-  static const heart = Color(0xFFFF3B5C);
+  static const night = Color(0xFF0D0E12); // text on lime, dark background
+  static const sky = Color(0xFF4FC3F7);
 
-  static Color get bg => dark ? const Color(0xFF0B1530) : const Color(0xFFFDF5EC);
-  static Color get card => dark ? const Color(0xFF16244A) : Colors.white;
-  static Color get card2 => dark ? const Color(0xFF1C2D58) : const Color(0xFFF8EDDF);
-  static Color get ink => dark ? const Color(0xFFF2F4FA) : const Color(0xFF14213D);
-  static Color get sub => dark ? const Color(0xFFAAB4CF) : const Color(0xFF5C6680);
-  static Color get muted => dark ? const Color(0xFF7782A3) : const Color(0xFF9AA0B3);
-  static Color get line => dark ? const Color(0xFF24365F) : const Color(0xFFF0E4D3);
-  static Color get yellowSoft => dark ? const Color(0xFF3A3420) : const Color(0xFFFFF1C9);
-  static Color get coralSoft => dark ? const Color(0xFF44262A) : const Color(0xFFFFE3DC);
+  // surfaces
+  static Color get bg => light ? const Color(0xFFF4F5EF) : const Color(0xFF0D0E12);
+  static Color get card => light ? Colors.white : const Color(0xFF17181F);
+  static Color get card2 => light ? const Color(0xFFEAECE3) : const Color(0xFF20222B);
+  static Color get line => light ? const Color(0xFFE1E4D8) : const Color(0xFF2A2D38);
+  static Color get ink => light ? const Color(0xFF0D0E12) : Colors.white;
+  static Color get sub => light ? const Color(0xFF5B6070) : const Color(0xFFA1A5B4);
+  static Color get muted => light ? const Color(0xFF9096A6) : const Color(0xFF6B7080);
+  static Color get limeText => light ? const Color(0xFF5E8C00) : lime; // lime that stays readable on light bg
 
-  static const sunGrad = LinearGradient(
+  static const limeGrad = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFFD866), yellow, Color(0xFFFFA93C)],
+    colors: [Color(0xFFDCFF8A), lime, limeDeep],
   );
-  static const coralGrad = LinearGradient(
+  static const orangeGrad = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFF8A63), coral, Color(0xFFF2456B)],
+    colors: [Color(0xFFFFA15C), orange, Color(0xFFF2501F)],
   );
-  static const navyGrad = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF233766), navy, navyDeep],
-  );
+  static const heartGrad = LinearGradient(colors: [Color(0xFFFF7A9A), heart]);
 
-  static List<BoxShadow> shadow([double a = .08]) => [
-        BoxShadow(color: navy.withValues(alpha: dark ? a * 3 : a), blurRadius: 22, offset: const Offset(0, 10)),
+  static List<BoxShadow> glow(Color c, [double a = .45, double blur = 24]) => [
+        BoxShadow(color: c.withValues(alpha: a), blurRadius: blur, offset: const Offset(0, 6)),
       ];
 
+  static List<BoxShadow> get shadow => light
+      ? [BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 20, offset: const Offset(0, 8))]
+      : [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 20, offset: const Offset(0, 10))];
+
   static ThemeData theme() {
+    final b = light ? Brightness.light : Brightness.dark;
     final base = ThemeData(
       useMaterial3: true,
       fontFamily: 'Poppins',
-      brightness: dark ? Brightness.dark : Brightness.light,
+      brightness: b,
       scaffoldBackgroundColor: bg,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: coral,
-        brightness: dark ? Brightness.dark : Brightness.light,
-        primary: coral,
-        secondary: yellow,
-        surface: card,
-      ),
+      colorScheme: ColorScheme.fromSeed(seedColor: lime, brightness: b, primary: light ? limeDeep : lime, secondary: orange, surface: card),
     );
     final border = OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: line));
     return base.copyWith(
@@ -65,15 +62,16 @@ class M {
         surfaceTintColor: bg,
         elevation: 0,
         foregroundColor: ink,
-        titleTextStyle: TextStyle(fontFamily: 'Poppins', color: ink, fontSize: 19, fontWeight: FontWeight.w700),
+        titleTextStyle: TextStyle(fontFamily: 'Poppins', color: ink, fontSize: 20, fontWeight: FontWeight.w800),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: navy,
+        backgroundColor: light ? night : card2,
         contentTextStyle: const TextStyle(fontFamily: 'Poppins', color: Colors.white),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
-      bottomSheetTheme: BottomSheetThemeData(backgroundColor: bg, surfaceTintColor: bg),
+      bottomSheetTheme: BottomSheetThemeData(backgroundColor: card, surfaceTintColor: card),
+      dialogTheme: DialogThemeData(backgroundColor: card, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26))),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: card,
@@ -81,11 +79,11 @@ class M {
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         border: border,
         enabledBorder: border,
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: coral, width: 1.6)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: lime, width: 1.6)),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : null),
-        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? coral : null),
+        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? night : null),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? lime : null),
       ),
     );
   }

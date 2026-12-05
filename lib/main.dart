@@ -23,7 +23,7 @@ class MastiApp extends StatelessWidget {
           builder: (context, child) => Directionality(
             textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
             child: AnnotatedRegion<SystemUiOverlayStyle>(
-              value: (M.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+              value: (M.light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
                   .copyWith(statusBarColor: Colors.transparent, systemNavigationBarColor: M.bg),
               child: child ?? const SizedBox(),
             ),

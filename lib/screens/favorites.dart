@@ -47,7 +47,7 @@ class _FavoritesTabState extends State<FavoritesTab> {
                       curve: Curves.easeOutCubic,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       decoration: BoxDecoration(
-                        gradient: _t == i ? M.coralGrad : null,
+                        gradient: _t == i ? M.limeGrad : null,
                         color: _t == i ? null : M.card,
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(color: _t == i ? Colors.transparent : M.line),
@@ -55,7 +55,7 @@ class _FavoritesTabState extends State<FavoritesTab> {
                       child: Column(children: [
                         Text(tabs[i].$3, style: const TextStyle(fontSize: 20)),
                         Text('${tabs[i].$1} (${tabs[i].$2})',
-                            style: TextStyle(color: _t == i ? Colors.white : M.ink, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                            style: TextStyle(color: _t == i ? M.night : M.ink, fontWeight: FontWeight.w700, fontSize: 12.5)),
                       ]),
                     ),
                   ),
@@ -71,7 +71,7 @@ class _FavoritesTabState extends State<FavoritesTab> {
               key: ValueKey(_t),
               child: _t == 2
                   ? (packs.isEmpty
-                      ? SingleChildScrollView(child: EmptyState(title: tr('No sticker packs saved'), text: tr('Open a pack and tap the bookmark icon.')))
+                      ? SingleChildScrollView(child: EmptyState(pose: 'search', title: tr('No sticker packs saved'), text: tr('Open a pack and tap the bookmark icon.')))
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(18, 4, 18, 130),
                           children: [
@@ -94,6 +94,7 @@ class _FavoritesTabState extends State<FavoritesTab> {
                   : (list.isEmpty
                       ? SingleChildScrollView(
                           child: EmptyState(
+                            pose: _t == 0 ? 'sleep' : 'heart',
                             title: _t == 0 ? tr('Nothing saved yet') : tr('No liked memes yet'),
                             text: _t == 0 ? tr('Tap the bookmark on any meme to keep it here.') : tr('Double-tap a meme to like it.'),
                           ),

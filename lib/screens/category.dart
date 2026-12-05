@@ -47,7 +47,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                 background: Stack(fit: StackFit.expand, children: [
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [cat.color, M.navy]),
+                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(cat.color, M.night, .35)!, M.night]),
                     ),
                   ),
                   Positioned(
@@ -57,12 +57,12 @@ class _CategoryScreenState extends State<CategoryScreen> {
                       tag: 'cat${cat.id}',
                       child: Floaty(
                         child: Container(
-                          width: 120,
-                          height: 120,
+                          width: 140,
+                          height: 140,
                           clipBehavior: Clip.antiAlias,
-                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .2), borderRadius: BorderRadius.circular(34)),
+                          decoration: const BoxDecoration(),
                           child: cat.image != null
-                              ? Image.asset(cat.image!, fit: BoxFit.cover)
+                              ? Image.asset(cat.image!, fit: BoxFit.contain)
                               : Center(child: Text(cat.emoji, style: const TextStyle(fontSize: 60))),
                         ),
                       ),
@@ -93,7 +93,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
               ),
             ),
             if (list.isEmpty)
-              SliverToBoxAdapter(child: EmptyState(title: tr('No memes here yet'), text: tr('New memes are added every day. Check back soon!')))
+              SliverToBoxAdapter(child: EmptyState(pose: 'search', title: tr('No memes here yet'), text: tr('New memes are added every day. Check back soon!')))
             else
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
@@ -121,13 +121,13 @@ class _CategoryScreenState extends State<CategoryScreen> {
             duration: const Duration(milliseconds: 250),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              gradient: sel ? M.coralGrad : null,
+              gradient: sel ? M.limeGrad : null,
               color: sel ? null : M.card,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: sel ? Colors.transparent : M.line),
             ),
             child: Text('${emoji ?? ''}${emoji == null ? '' : ' '}$label',
-                style: TextStyle(color: sel ? Colors.white : M.ink, fontWeight: FontWeight.w600, fontSize: 13)),
+                style: TextStyle(color: sel ? M.night : M.ink, fontWeight: FontWeight.w700, fontSize: 13)),
           ),
         ),
       );

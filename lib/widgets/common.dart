@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../data/content.dart';
 import '../data/store.dart';
@@ -11,7 +12,7 @@ class CardBox extends StatelessWidget {
   final EdgeInsetsGeometry margin;
   final double radius;
   final Color? color;
-  const CardBox({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.margin = EdgeInsets.zero, this.radius = 22, this.color});
+  const CardBox({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.margin = EdgeInsets.zero, this.radius = 24, this.color});
   @override
   Widget build(BuildContext context) => Container(
         margin: margin,
@@ -20,12 +21,13 @@ class CardBox extends StatelessWidget {
           color: color ?? M.card,
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(color: M.line),
-          boxShadow: M.shadow(.05),
+          boxShadow: M.light ? M.shadow : null,
         ),
         child: child,
       );
 }
 
+/// Primary pill button (lime by default)
 class BigButton extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -33,7 +35,7 @@ class BigButton extends StatelessWidget {
   final Gradient gradient;
   final Color fg;
   final double height;
-  const BigButton(this.label, {super.key, this.icon, this.onTap, this.gradient = M.coralGrad, this.fg = Colors.white, this.height = 56});
+  const BigButton(this.label, {super.key, this.icon, this.onTap, this.gradient = M.limeGrad, this.fg = M.night, this.height = 58});
   @override
   Widget build(BuildContext context) => Pressable(
         onTap: onTap,
@@ -41,14 +43,14 @@ class BigButton extends StatelessWidget {
           height: height,
           decoration: BoxDecoration(
             gradient: gradient,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [BoxShadow(color: gradient.colors.last.withValues(alpha: .32), blurRadius: 18, offset: const Offset(0, 8))],
+            borderRadius: BorderRadius.circular(height / 2),
+            boxShadow: M.glow(gradient.colors[1], .35, 22),
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (icon != null) ...[Icon(icon, color: fg, size: 21), const SizedBox(width: 8)],
             Flexible(
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 15.5)),
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 16)),
             ),
+            if (icon != null) ...[const SizedBox(width: 8), Icon(icon, color: fg, size: 21)],
           ]),
         ),
       );
@@ -61,8 +63,8 @@ class Tag extends StatelessWidget {
   const Tag(this.text, {super.key, required this.fg, required this.bg, this.icon});
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: 12, color: fg), const SizedBox(width: 3)],
           Text(text, style: TextStyle(color: fg, fontSize: 10.5, fontWeight: FontWeight.w700)),
@@ -70,17 +72,37 @@ class Tag extends StatelessWidget {
       );
 }
 
+/// The mascot with a soft glow behind it, floating
+class Mascot extends StatelessWidget {
+  final String pose; // laugh, phone, heart, sleep, search, sad
+  final double size;
+  final Color glow;
+  const Mascot(this.pose, {super.key, this.size = 200, this.glow = M.lime});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size * 1.2,
+        height: size * 1.2,
+        child: Stack(alignment: Alignment.center, children: [
+          Container(
+            width: size * .8,
+            height: size * .8,
+            decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: glow.withValues(alpha: M.light ? .35 : .28), blurRadius: size * .45)]),
+          ),
+          Floaty(amp: size * .04, child: Image.asset('assets/images/mascot_$pose.webp', width: size, height: size)),
+        ]),
+      );
+}
+
 class EmptyState extends StatelessWidget {
-  final String title, text;
+  final String title, text, pose;
   final Widget? action;
-  const EmptyState({super.key, required this.title, required this.text, this.action});
+  const EmptyState({super.key, required this.title, required this.text, this.pose = 'sleep', this.action});
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(36, 20, 36, 20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Floaty(child: Image.asset('assets/images/empty.webp', height: 180)),
-          const SizedBox(height: 8),
-          Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: M.ink)),
+          Mascot(pose, size: 170),
+          Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: M.ink)),
           const SizedBox(height: 6),
           Text(text, textAlign: TextAlign.center, style: TextStyle(color: M.sub, height: 1.5)),
           if (action != null) ...[const SizedBox(height: 18), action!],
@@ -95,17 +117,19 @@ class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.emoji, this.onMore});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 10, 10),
+        padding: const EdgeInsets.fromLTRB(20, 0, 12, 12),
         child: Row(children: [
-          if (emoji != null) ...[Text(emoji!, style: const TextStyle(fontSize: 20)), const SizedBox(width: 6)],
-          Expanded(child: Text(text, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: M.ink))),
+          Expanded(
+            child: Text('$text${emoji == null ? '' : ' $emoji'}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: M.ink, letterSpacing: -.3)),
+          ),
           if (onMore != null)
-            TextButton(
-              onPressed: onMore,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(tr('See all'), style: const TextStyle(color: M.coral, fontWeight: FontWeight.w600)),
-                const Icon(Icons.chevron_right_rounded, color: M.coral, size: 18),
-              ]),
+            Pressable(
+              onTap: onMore,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: M.card2, borderRadius: BorderRadius.circular(20)),
+                child: Text(tr('See all'), style: TextStyle(color: M.limeText, fontWeight: FontWeight.w700, fontSize: 12.5)),
+              ),
             ),
         ]),
       );
@@ -118,7 +142,7 @@ Widget sheetHeader(String title) => Column(children: [
         padding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
         child: Align(
           alignment: AlignmentDirectional.centerStart,
-          child: Text(title, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: M.ink)),
+          child: Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: M.ink)),
         ),
       ),
     ]);
@@ -131,92 +155,164 @@ void snack(BuildContext context, String text) {
 
 String langLabel(String l) => switch (l) { 'ur' => 'اردو', 'hi' => 'हिन्दी', _ => 'English' };
 
-/// Coloured meme cover: gradient, floating emoji, title (until real thumbnails come from the admin panel)
+/// Slowly drifting lime / orange glow blobs (screen backgrounds)
+class GlowBackground extends StatefulWidget {
+  final Widget child;
+  const GlowBackground({super.key, required this.child});
+  @override
+  State<GlowBackground> createState() => _GlowBackgroundState();
+}
+
+class _GlowBackgroundState extends State<GlowBackground> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 16))..repeat();
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        Positioned.fill(
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (_, __) {
+              final t = _c.value * 2 * math.pi;
+              return Stack(children: [
+                Positioned(left: -120 + 40 * math.sin(t), top: -60 + 50 * math.cos(t), child: _blob(320, M.lime)),
+                Positioned(right: -140 + 40 * math.cos(t), top: 260 + 60 * math.sin(t * 1.3), child: _blob(300, M.orange)),
+              ]);
+            },
+          ),
+        ),
+        widget.child,
+      ]);
+
+  Widget _blob(double s, Color c) => Container(
+        width: s,
+        height: s,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [c.withValues(alpha: M.light ? .22 : .16), c.withValues(alpha: 0)]),
+        ),
+      );
+}
+
+/// Meme cover: dark gradient tinted with the category colour, its 3D icon, title
+/// (real thumbnails replace this in the Firebase step)
 class MemeCover extends StatelessWidget {
   final Meme meme;
-  final double emojiSize;
   final bool showTitle;
-  const MemeCover({super.key, required this.meme, this.emojiSize = 46, this.showTitle = true});
+  final double iconScale;
+  const MemeCover({super.key, required this.meme, this.showTitle = true, this.iconScale = .62});
   @override
-  Widget build(BuildContext context) => DecoratedBox(
+  Widget build(BuildContext context) {
+    final cat = catOf(meme.cat);
+    return LayoutBuilder(builder: (_, box) {
+      final w = box.maxWidth.isFinite ? box.maxWidth : 200.0;
+      return DecoratedBox(
         decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [meme.c1, meme.c2]),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color.lerp(cat.color, M.night, .55)!, Color.lerp(cat.color, M.night, .88)!],
+          ),
         ),
         child: Stack(fit: StackFit.expand, children: [
           Positioned(
-            right: -18,
-            top: -18,
+            right: -w * .15,
+            top: -w * .1,
             child: Container(
-              width: 90,
-              height: 90,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .14)),
+              width: w * .9,
+              height: w * .9,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: cat.color.withValues(alpha: .18)),
             ),
           ),
-          Center(child: Floaty(amp: 5, child: Text(meme.emoji, style: TextStyle(fontSize: emojiSize)))),
+          Align(
+            alignment: const Alignment(.15, -.25),
+            child: Transform.rotate(
+              angle: -.12,
+              child: Floaty(
+                amp: 4,
+                child: cat.image != null
+                    ? Image.asset(cat.image!, width: w * iconScale)
+                    : Text(cat.emoji, style: TextStyle(fontSize: w * .4)),
+              ),
+            ),
+          ),
+          Positioned(left: 10, top: 10, child: Text(meme.emoji, style: TextStyle(fontSize: math.max(16.0, w * .12)))),
           if (showTitle)
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
               child: Container(
-                padding: const EdgeInsets.fromLTRB(10, 18, 10, 9),
+                padding: const EdgeInsets.fromLTRB(12, 26, 12, 12),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Colors.black.withValues(alpha: .55)],
+                    colors: [Colors.transparent, Colors.black.withValues(alpha: .8)],
                   ),
                 ),
                 child: Text(meme.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.3)),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13, height: 1.3)),
               ),
             ),
         ]),
       );
+    });
+  }
 }
 
 /// Grid tile: cover + likes + duration
 class MemeTile extends StatelessWidget {
   final Meme meme;
   final VoidCallback onTap;
-  const MemeTile({super.key, required this.meme, required this.onTap});
+  final double radius;
+  const MemeTile({super.key, required this.meme, required this.onTap, this.radius = 22});
   @override
   Widget build(BuildContext context) {
     final s = Store.I;
-    final fav = s.favMemes.contains(meme.id);
+    final liked = s.liked.contains(meme.id);
     return Pressable(
       scale: .96,
       onTap: onTap,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(radius),
         child: Stack(fit: StackFit.expand, children: [
           MemeCover(meme: meme),
           Positioned(
             top: 8,
-            left: 8,
-            child: _chip(Icons.favorite_rounded, Store.compact(s.likesOf(meme)), s.liked.contains(meme.id) ? M.heart : Colors.white),
+            right: 8,
+            child: _chip(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, Store.compact(s.likesOf(meme)), liked ? M.heart : Colors.white),
           ),
-          Positioned(top: 8, right: 8, child: _chip(Icons.play_arrow_rounded, '0:${meme.sec.toString().padLeft(2, '0')}', Colors.white)),
-          if (fav)
-            const Positioned(
-              right: 8,
-              bottom: 44,
-              child: Icon(Icons.bookmark_rounded, color: M.yellow, size: 20),
+          Positioned(
+            right: 10,
+            bottom: 52,
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: M.lime, shape: BoxShape.circle, boxShadow: M.glow(M.lime, .5, 14)),
+              child: const Icon(Icons.play_arrow_rounded, color: M.night, size: 22),
             ),
+          ),
+          if (s.favMemes.contains(meme.id))
+            const Positioned(left: 8, bottom: 52, child: Icon(Icons.bookmark_rounded, color: M.lime, size: 20)),
         ]),
       ),
     );
   }
 
   Widget _chip(IconData i, String t, Color c) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-        decoration: BoxDecoration(color: Colors.black.withValues(alpha: .35), borderRadius: BorderRadius.circular(10)),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(color: Colors.black.withValues(alpha: .45), borderRadius: BorderRadius.circular(20)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(i, size: 13, color: c),
           const SizedBox(width: 3),
-          Text(t, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600)),
+          Text(t, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700)),
         ]),
       );
 }
@@ -228,9 +324,7 @@ class StickerView extends StatelessWidget {
   const StickerView(this.sticker, {super.key, this.size = 90});
   @override
   Widget build(BuildContext context) {
-    if (sticker.image != null) {
-      return ClipRRect(borderRadius: BorderRadius.circular(size * .2), child: Image.asset(sticker.image!, width: size, height: size, fit: BoxFit.cover));
-    }
+    if (sticker.image != null) return Image.asset(sticker.image!, width: size, height: size);
     return SizedBox(
       width: size,
       height: size,
@@ -249,10 +343,33 @@ class StickerView extends StatelessWidget {
                       ..strokeWidth = 4
                       ..color = Colors.white,
                   )),
-              Text(sticker.caption, style: TextStyle(fontSize: size * .15, fontWeight: FontWeight.w800, color: M.navy)),
+              Text(sticker.caption, style: TextStyle(fontSize: size * .15, fontWeight: FontWeight.w800, color: M.night)),
             ]),
           ),
       ]),
     );
   }
+}
+
+/// Square 3D category tile
+class CatIcon extends StatelessWidget {
+  final Category cat;
+  final double size;
+  const CatIcon(this.cat, {super.key, this.size = 72});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(size * .32),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [cat.color.withValues(alpha: M.light ? .28 : .22), cat.color.withValues(alpha: M.light ? .1 : .05)],
+          ),
+          border: Border.all(color: cat.color.withValues(alpha: .35)),
+        ),
+        padding: EdgeInsets.all(size * .1),
+        child: cat.image != null ? Image.asset(cat.image!) : Center(child: Text(cat.emoji, style: TextStyle(fontSize: size * .45))),
+      );
 }

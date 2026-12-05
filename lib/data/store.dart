@@ -15,7 +15,7 @@ class Store extends ChangeNotifier {
   bool onboarded = false;
   String uiLang = 'en'; // app language: en / ur / hi
   Set<String> memeLangs = {'ur', 'hi', 'en'}; // which memes to show
-  bool dark = false;
+  bool light = false; // dark is the default look
   final Set<String> liked = {};
   final Set<String> favMemes = {};
   final Set<String> favPacks = {};
@@ -28,8 +28,8 @@ class Store extends ChangeNotifier {
     _p = await SharedPreferences.getInstance();
     onboarded = _p.getBool('onboarded') ?? false;
     uiLang = _p.getString('uiLang') ?? 'en';
-    dark = _p.getBool('dark') ?? false;
-    M.dark = dark;
+    light = _p.getBool('light') ?? false;
+    M.light = light;
     final ml = _p.getStringList('memeLangs');
     if (ml != null && ml.isNotEmpty) memeLangs = ml.toSet();
     liked.addAll(_p.getStringList('liked') ?? []);
@@ -44,7 +44,7 @@ class Store extends ChangeNotifier {
   Future<void> save() async {
     await _p.setBool('onboarded', onboarded);
     await _p.setString('uiLang', uiLang);
-    await _p.setBool('dark', dark);
+    await _p.setBool('light', light);
     await _p.setStringList('memeLangs', memeLangs.toList());
     await _p.setStringList('liked', liked.toList());
     await _p.setStringList('favMemes', favMemes.toList());
@@ -57,9 +57,9 @@ class Store extends ChangeNotifier {
 
   void refresh() => notifyListeners();
 
-  void setDark(bool v) {
-    dark = v;
-    M.dark = v;
+  void setLight(bool v) {
+    light = v;
+    M.light = v;
     save();
   }
 

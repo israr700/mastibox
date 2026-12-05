@@ -116,7 +116,7 @@ class _ReelsViewState extends State<ReelsView> {
     if (_list.isEmpty) {
       return Scaffold(
         backgroundColor: M.bg,
-        body: Center(child: EmptyState(title: tr('No memes yet'), text: tr('Turn on more languages in Settings.'))),
+        body: Center(child: EmptyState(pose: 'search', title: tr('No memes yet'), text: tr('Turn on more languages in Settings.'))),
       );
     }
     final body = Stack(children: [
@@ -212,7 +212,7 @@ class _ReelPageState extends State<_ReelPage> with TickerProviderStateMixin {
         AnimatedOpacity(
           opacity: ready ? 0 : 1,
           duration: const Duration(milliseconds: 400),
-          child: MemeCover(meme: m, emojiSize: 110, showTitle: false),
+          child: MemeCover(meme: m, showTitle: false, iconScale: .55),
         ),
         if (ready)
           FadeSlide(
@@ -225,8 +225,17 @@ class _ReelPageState extends State<_ReelPage> with TickerProviderStateMixin {
               ),
             ),
           ),
-        if (!ready)
-          const Center(child: SizedBox(width: 34, height: 34, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3))),
+        if (!ready && c != null && c.value.hasError)
+          Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Image.asset('assets/images/mascot_sad.webp', width: 150),
+              const SizedBox(height: 8),
+              Text(tr('Could not load this video'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              Text(tr('Check your internet and swipe again.'), style: const TextStyle(color: Colors.white60, fontSize: 12.5)),
+            ]),
+          )
+        else if (!ready)
+          const Center(child: SizedBox(width: 34, height: 34, child: CircularProgressIndicator(color: M.lime, strokeWidth: 3))),
         // dark fade for text
         IgnorePointer(
           child: DecoratedBox(
@@ -300,7 +309,7 @@ class _ReelPageState extends State<_ReelPage> with TickerProviderStateMixin {
               HapticFeedback.lightImpact();
               s.toggleLike(m);
             }, pop: liked),
-            _action(fav ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, fav ? tr('Saved') : tr('Save'), fav ? M.yellow : Colors.white,
+            _action(fav ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, fav ? tr('Saved') : tr('Save'), fav ? M.lime : Colors.white,
                 () => s.toggleFav(m), pop: fav),
             _whatsapp(() => shareMeme(context, m, whatsapp: true)),
             _action(Icons.share_rounded, tr('Share'), Colors.white, () => shareMeme(context, m)),
@@ -314,7 +323,7 @@ class _ReelPageState extends State<_ReelPage> with TickerProviderStateMixin {
           bottom: bottom + 104,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Tag('${cat.emoji} ${catName(cat)}', fg: M.navy, bg: M.yellow),
+              Tag('${cat.emoji} ${catName(cat)}', fg: M.night, bg: M.lime),
               const SizedBox(width: 6),
               Tag(langLabel(m.lang), fg: Colors.white, bg: Colors.white24),
             ]),
@@ -333,7 +342,7 @@ class _ReelPageState extends State<_ReelPage> with TickerProviderStateMixin {
               c!,
               allowScrubbing: true,
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              colors: const VideoProgressColors(playedColor: M.yellow, bufferedColor: Colors.white24, backgroundColor: Colors.white10),
+              colors: const VideoProgressColors(playedColor: M.lime, bufferedColor: Colors.white24, backgroundColor: Colors.white10),
             ),
           ),
       ]),
@@ -353,8 +362,8 @@ class _ReelPageState extends State<_ReelPage> with TickerProviderStateMixin {
               child: Container(
                 width: 48,
                 height: 48,
-                decoration: BoxDecoration(color: Colors.black.withValues(alpha: .3), shape: BoxShape.circle),
-                child: Icon(icon, color: color, size: 27),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), shape: BoxShape.circle, border: Border.all(color: Colors.white24)),
+                child: Icon(icon, color: color, size: 26),
               ),
             ),
             const SizedBox(height: 3),

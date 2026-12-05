@@ -20,13 +20,14 @@ class SettingsTab extends StatelessWidget {
         FadeSlide(
           child: Container(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(gradient: M.navyGrad, borderRadius: BorderRadius.circular(28), boxShadow: M.shadow(.2)),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(30),
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2B3A12), Color(0xFF17181F)]),
+              border: Border.all(color: M.lime.withValues(alpha: .35)),
+            ),
             child: Column(children: [
               Row(children: [
-                Floaty(
-                  amp: 4,
-                  child: ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.asset('assets/images/logo.webp', width: 62, height: 62)),
-                ),
+                const Mascot('laugh', size: 74),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -50,15 +51,15 @@ class SettingsTab extends StatelessWidget {
           delay: 110,
           child: _card([
             _row(Icons.translate_rounded, tr('Languages'),
-                '${langLabel(s.uiLang)} · ${tr('Memes')}: ${s.memeLangs.map(langLabel).join(', ')}', M.coral,
+                '${langLabel(s.uiLang)} · ${tr('Memes')}: ${s.memeLangs.map(langLabel).join(', ')}', M.lime,
                 () => Navigator.push(context, smooth(const LangPickScreen()))),
             ListTile(
-              onTap: () => s.setDark(!s.dark),
+              onTap: () => s.setLight(!s.light),
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              leading: _icon(Icons.dark_mode_rounded, M.navy),
-              title: Text(tr('Dark mode'), style: TextStyle(fontWeight: FontWeight.w600, color: M.ink)),
-              subtitle: Text(tr('Easy on the eyes at night'), style: TextStyle(color: M.sub, fontSize: 12)),
-              trailing: Switch(value: s.dark, onChanged: s.setDark),
+              leading: _icon(Icons.light_mode_rounded, M.orange),
+              title: Text(tr('Light mode'), style: TextStyle(fontWeight: FontWeight.w600, color: M.ink)),
+              subtitle: Text(tr('Dark is the default look'), style: TextStyle(color: M.sub, fontSize: 12)),
+              trailing: Switch(value: s.light, onChanged: s.setLight),
             ),
           ]),
         ),
@@ -67,9 +68,9 @@ class SettingsTab extends StatelessWidget {
         FadeSlide(
           delay: 180,
           child: _card([
-            _row(Icons.share_rounded, tr('Share Masti Box'), tr('Send the app to your friends'), M.mint,
+            _row(Icons.share_rounded, tr('Share Masti Box'), tr('Send the app to your friends'), M.whatsapp,
                 () => Share.share(tr('Download Masti Box for the funniest memes and stickers in Urdu, Hindi and English!'))),
-            _row(Icons.star_rounded, tr('Rate us'), tr('Tell us how we are doing'), M.yellow, () => snack(context, tr('Thank you! ❤️'))),
+            _row(Icons.star_rounded, tr('Rate us'), tr('Tell us how we are doing'), M.orange, () => snack(context, tr('Thank you! ❤️'))),
             _row(Icons.info_outline_rounded, tr('About'), 'Masti Box v1.0 · UI preview', M.sub,
                 () => showAboutDialog(context: context, applicationName: 'Masti Box', applicationVersion: '1.0 (UI preview)', applicationLegalese: 'Developed by Israr')),
           ]),
@@ -89,14 +90,14 @@ class SettingsTab extends StatelessWidget {
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 4),
           padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(18)),
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .07), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
           child: Column(children: [
             Text(e, style: const TextStyle(fontSize: 20)),
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: n.toDouble()),
               duration: const Duration(milliseconds: 900),
               curve: Curves.easeOutCubic,
-              builder: (_, v, __) => Text('${v.round()}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
+              builder: (_, v, __) => Text('${v.round()}', style: const TextStyle(color: M.lime, fontWeight: FontWeight.w800, fontSize: 20)),
             ),
             Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
           ]),
@@ -120,8 +121,8 @@ class SettingsTab extends StatelessWidget {
 
   Widget _icon(IconData icon, Color c) => Container(
         padding: const EdgeInsets.all(9),
-        decoration: BoxDecoration(color: c.withValues(alpha: M.dark ? .3 : .14), borderRadius: BorderRadius.circular(12)),
-        child: Icon(icon, color: M.dark ? Colors.white : c, size: 21),
+        decoration: BoxDecoration(color: c.withValues(alpha: .16), borderRadius: BorderRadius.circular(14)),
+        child: Icon(icon, color: c == M.lime ? M.limeText : c, size: 21),
       );
 
   Widget _row(IconData icon, String title, String sub, Color c, VoidCallback onTap) => ListTile(
