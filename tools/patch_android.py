@@ -42,10 +42,10 @@ kdir = 'android/app/src/main/kotlin/com/israr/memzy'
 os.makedirs(kdir, exist_ok=True)
 for f in glob.glob('android/app/src/main/kotlin/**/MainActivity.*', recursive=True) + glob.glob('android/app/src/main/java/**/MainActivity.*', recursive=True):
     os.remove(f)
-shutil.copy('tools/android/MainActivity.kt', kdir + '/MainActivity.kt')
-shutil.copy('tools/android/StickerContentProvider.kt', kdir + '/StickerContentProvider.kt')
+shutil.copy('tools/native/MainActivity.kt', kdir + '/MainActivity.kt')
+shutil.copy('tools/native/StickerContentProvider.kt', kdir + '/StickerContentProvider.kt')
 os.makedirs('android/app/src/main/res/xml', exist_ok=True)
-shutil.copy('tools/android/memzy_paths.xml', 'android/app/src/main/res/xml/memzy_paths.xml')
+shutil.copy('tools/native/memzy_paths.xml', 'android/app/src/main/res/xml/memzy_paths.xml')
 
 for d in glob.glob('tools/icon/mipmap-*'):
     dst = 'android/app/src/main/res/' + os.path.basename(d)
